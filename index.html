@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a1020">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="English Trainer">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>English Vocabulary Trainer</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app-shell">
+  <header class="topbar">
+    <div class="brand-mark">E<span>V</span></div>
+    <div class="brand-copy"><div class="eyebrow">YOUR PERSONAL COACH</div><div class="brand-name">English Trainer</div></div>
+    <button class="icon-btn" id="soundToggle" aria-label="Sound settings">♫</button>
+  </header>
+
+  <main>
+    <section class="view active" id="homeView">
+      <div class="welcome">
+        <div class="eyebrow">YOUR DAILY PRACTICE</div>
+        <h1>Build your<br><span>English fluency.</span></h1>
+        <p>Small steps. Natural English. Every day.</p>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-card"><div class="stat-label">TOTAL PHRASES</div><div class="stat-number" id="totalCount">20</div><div class="stat-foot">in your phrase bank</div></div>
+        <div class="stat-card accent-card"><div class="stat-label">DUE TODAY</div><div class="stat-number" id="dueCount">20</div><div class="stat-foot">ready to review</div></div>
+      </div>
+      <div class="section-heading"><div><div class="eyebrow">PICK UP WHERE YOU LEFT OFF</div><h2>Today's focus</h2></div><span class="tiny-pill" id="goalPill">10 MIN</span></div>
+      <button class="feature-card" id="startReview">
+        <div class="feature-icon">↗</div><div class="feature-text"><strong>Daily Review</strong><span>Practice phrases and make them stick.</span></div><div class="arrow">→</div>
+      </button>
+      <div class="section-heading"><div><div class="eyebrow">YOUR COLLECTION</div><h2>Explore phrases</h2></div><button class="text-btn" data-go="bank">View all</button></div>
+      <div id="homeCategories" class="category-grid"></div>
+      <div class="tip-card"><div class="tip-icon">✦</div><div><strong>Speak, don't just memorize.</strong><p>Try using one new expression in a sentence today.</p></div></div>
+    </section>
+
+    <section class="view" id="bankView">
+      <div class="page-heading"><div class="eyebrow">YOUR PERSONAL COLLECTION</div><h1>Phrase <span>Bank</span></h1><p>Save useful expressions and build your active vocabulary.</p></div>
+      <div class="search-row"><input id="searchInput" type="search" placeholder="Search phrases…" autocomplete="off"><button class="add-btn" id="addBtn">＋</button></div>
+      <div class="filter-row" id="filters">
+        <button class="filter active" data-filter="All">All</button>
+        <button class="filter" data-filter="Phrasal verb">Phrasal verbs</button>
+        <button class="filter" data-filter="Idiom">Idioms</button>
+        <button class="filter" data-filter="Business English">Business</button>
+        <button class="filter" data-filter="Phrase">Phrases</button>
+      </div>
+      <div class="list-meta"><span id="bankCount">20 phrases</span><span>Tap to explore</span></div>
+      <div id="phraseList" class="phrase-list"></div>
+    </section>
+
+    <section class="view" id="reviewView">
+      <div class="page-heading"><div class="eyebrow">ACTIVE RECALL</div><h1>Daily <span>Review</span></h1><p>Think of the meaning before revealing the answer.</p></div>
+      <div class="review-progress"><div><span id="reviewPosition">0 / 0</span><span id="reviewPercent">0% complete</span></div><div class="progress-track"><div id="reviewBar"></div></div></div>
+      <div id="reviewEmpty" class="empty-state hidden"><div class="empty-symbol">✓</div><h2>You're all caught up.</h2><p>No phrases are due right now. Come back tomorrow or browse your phrase bank.</p><button class="primary-btn" data-go="bank">Explore phrases</button></div>
+      <div id="reviewArea">
+        <div class="flashcard" id="flashcard">
+          <div class="card-top"><span class="tiny-pill" id="reviewCategory">PHRASAL VERB</span><span class="card-counter" id="cardCounter">01</span></div>
+          <div class="card-content"><div class="eyebrow">HOW WOULD YOU USE THIS?</div><h2 id="reviewPhrase">Come up with something</h2><button class="reveal-btn" id="revealBtn">Reveal meaning <span>＋</span></button></div>
+          <div class="card-answer hidden" id="cardAnswer"><div class="eyebrow">MEANING</div><p id="reviewMeaning"></p><div class="example-label">NATURAL EXAMPLE</div><p class="example" id="reviewExample"></p><button class="speak-btn" id="speakExample">▶ Listen to example</button></div>
+        </div>
+        <div class="rating-actions hidden" id="ratingActions"><button class="rating-btn again" id="againBtn"><span>↻</span><strong>Still learning</strong><small>Review again soon</small></button><button class="rating-btn know" id="knowBtn"><span>✓</span><strong>Know it</strong><small>Schedule next review</small></button></div>
+      </div>
+    </section>
+
+    <section class="view" id="progressView">
+      <div class="page-heading"><div class="eyebrow">YOUR LEARNING JOURNEY</div><h1>Your <span>Progress</span></h1><p>Consistency is what turns vocabulary into fluency.</p></div>
+      <div class="progress-hero"><div class="ring" id="masteryRing"><div><strong id="masteryPercent">0%</strong><span>MASTERED</span></div></div><div><div class="eyebrow">PHRASES YOU KNOW</div><h2 id="masteredCount">0 of 20</h2><p>Keep showing up. You're building a habit.</p></div></div>
+      <div class="stats-grid three">
+        <div class="stat-card"><div class="stat-label">TOTAL</div><div class="stat-number" id="progressTotal">20</div></div>
+        <div class="stat-card"><div class="stat-label">LEARNING</div><div class="stat-number" id="learningCount">20</div></div>
+        <div class="stat-card"><div class="stat-label">REVIEWS</div><div class="stat-number" id="reviewTotal">0</div></div>
+      </div>
+      <div class="section-heading"><div><div class="eyebrow">BY CATEGORY</div><h2>Your focus areas</h2></div></div>
+      <div id="categoryProgress" class="category-progress"></div>
+      <div class="tip-card"><div class="tip-icon">✦</div><div><strong>Your data stays on this device.</strong><p>This first version stores your phrases locally in this browser. Avoid clearing Safari website data unless you have exported a backup.</p></div></div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="nav-item active" data-view="home"><span>⌂</span><small>Home</small></button>
+    <button class="nav-item" data-view="bank"><span>▤</span><small>Phrase Bank</small></button>
+    <button class="nav-item" data-view="review"><span>◉</span><small>Review</small></button>
+    <button class="nav-item" data-view="progress"><span>▥</span><small>Progress</small></button>
+  </nav>
+</div>
+
+<div class="modal-backdrop hidden" id="phraseModal">
+  <div class="modal">
+    <div class="modal-head"><div><div class="eyebrow">GROW YOUR VOCABULARY</div><h2 id="modalTitle">Add a phrase</h2></div><button class="close-btn" id="closeModal">×</button></div>
+    <form id="phraseForm">
+      <label>English phrase<input id="phraseField" required maxlength="100" placeholder="e.g. Follow up on something"></label>
+      <label>Meaning / translation<textarea id="meaningField" required maxlength="220" placeholder="Meaning in Russian…"></textarea></label>
+      <label>Example sentence<textarea id="exampleField" maxlength="220" placeholder="Write a natural example…"></textarea></label>
+      <label>Category<select id="categoryField"><option>Phrasal verb</option><option>Idiom</option><option>Business English</option><option>Phrase</option><option>Vocabulary</option></select></label>
+      <button class="primary-btn full" type="submit">Save phrase</button>
+    </form>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script src="app.js"></script>
+</body>
+</html>
