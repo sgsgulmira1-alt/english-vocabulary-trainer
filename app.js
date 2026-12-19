@@ -11,7 +11,7 @@ function dueItems(){return phrases.filter(p=>(p.due||0)<=Date.now())}
 function mastered(){return phrases.filter(p=>p.known).length}
 function toast(s){let t=document.getElementById("toast");t.textContent=s;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),2400)}
 function go(v){document.querySelectorAll(".view").forEach(x=>x.classList.toggle("active",x.id===v+"View"));document.querySelectorAll(".nav-item").forEach(x=>x.classList.toggle("active",x.dataset.view===v));if(v==="review")startReview();renderAll();window.scrollTo(0,0)}
-document.querySelectorAll("[data-view]").forEach(b=>b.addEventListener("click",()=>go(b.dataset.view)));document.getElementById("settingsShortcut").addEventListener("click",()=>go("settings"));document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>go(b.dataset.go)));document.getElementById("startReview").onclick=()=>go("review");
+document.querySelectorAll("[data-view]").forEach(b=>b.addEventListener("click",()=>go(b.dataset.view)));document.getElementById("settingsShortcut").addEventListener("click",()=>{history.pushState({ecView:"settings"},"");go("settings")});document.getElementById("closeSettings").addEventListener("click",()=>go("home"));document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>go(b.dataset.go)));document.getElementById("startReview").onclick=()=>go("review");
 function renderAll(){renderHome();renderBank();renderProgress();document.getElementById("dueCount").textContent=dueItems().length}
 function renderHome(){document.getElementById("totalCount").textContent=phrases.length;let cats=["Phrasal verb","Idiom","Business English","Phrase","Vocabulary"];document.getElementById("homeCategories").innerHTML=cats.map(c=>`<button class="category-tile" data-cat="${esc(c)}"><strong><i class="category-dot"></i>${esc(c==="Phrasal verb"?"Phrasal verbs":c)}</strong><span>${phrases.filter(p=>p.category===c).length} expressions</span></button>`).join("");document.querySelectorAll("[data-cat]").forEach(b=>b.onclick=()=>{go("bank");setFilter(b.dataset.cat)})}
 function setFilter(f){activeFilter=f;document.querySelectorAll(".filter").forEach(b=>b.classList.toggle("active",b.dataset.filter===f));renderBank()}
@@ -60,3 +60,5 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!modal.classList.co
 modal.addEventListener("focusin",e=>{if(e.target.matches("input,textarea,select")){setTimeout(()=>e.target.scrollIntoView({block:"nearest",behavior:"smooth"}),250)}});
 
 renderAll();if("serviceWorker"in navigator&&location.protocol.startsWith("http"))window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
+
+window.addEventListener("popstate",()=>{const settingsOpen=!document.getElementById("settingsView").classList.contains("active");if(!settingsOpen)go("home")});
