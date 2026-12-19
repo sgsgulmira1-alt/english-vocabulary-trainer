@@ -55,8 +55,7 @@ html{height:100%;-webkit-text-size-adjust:100%;}body{min-height:100%;min-height:
 @media(prefers-reduced-motion:reduce){.voice-btn,.voice-btn .mic-icon{animation:none;transition:none}}
 
 /* Settings screen close control */
-.settings-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
-.settings-heading .page-heading{flex:1;min-width:0}
-.settings-close{flex:0 0 42px;width:42px;height:42px;margin-top:8px;border:1px solid var(--line);border-radius:13px;background:#14243a;color:#dceaff;display:grid;place-items:center;cursor:pointer}
-.settings-close svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
-.settings-close:active{transform:scale(.96);background:#203957}
+.settings-heading{position:relative;display:block;padding-right:54px;min-height:54px;margin-bottom:8px}
+.settings-heading .page-heading{min-width:0;padding-right:0}
+.settings-close{appearance:none;-webkit-appearance:none;position:absolute;top:8px;right:0;z-index:3;flex:0 0 42px;width:42px;height:42px;margin:0;padding:0;border:1px solid #405775;border-radius:13px;background:#14243a!important;color:#eaf3ff!important;display:grid;place-items:center;cursor:pointer;font:400 30px/1 -apple-system,BlinkMacSystemFont,sans-serif;box-shadow:0 3px 12px #0004}
+.settings-close:active{transform:scale(.96);background:#203957!important}
