@@ -15,9 +15,9 @@
 <body>
 <div class="app-shell">
   <header class="topbar">
-    <div class="brand-mark">E<span>C</span></div>
+    <img class="brand-mark" src="icon-192.png" alt="C1 English Coach">
     <div class="brand-copy"><div class="eyebrow">YOUR PERSONAL COACH</div><div class="brand-name">English Coach</div></div>
-    <button class="icon-btn" id="soundToggle" aria-label="Sound settings">♫</button>
+    <button class="icon-btn" id="soundToggle" aria-label="Sound settings">♫</button><button class="icon-btn settings-shortcut" id="settingsShortcut" aria-label="Open settings" title="Settings">⚙</button>
   </header>
 
   <main>
@@ -107,7 +107,6 @@
     <button class="nav-item" data-view="bank"><span>▤</span><small>Phrase Bank</small></button>
     <button class="nav-item" data-view="review"><span>◉</span><small>Review</small></button>
     <button class="nav-item" data-view="progress"><span>▥</span><small>Progress</small></button>
-    <button class="nav-item" data-view="settings"><span>⚙</span><small>Settings</small></button>
   </nav>
 </div>
 
@@ -115,11 +114,10 @@
   <div class="modal">
     <div class="modal-head"><div><div class="eyebrow">GROW YOUR VOCABULARY</div><h2 id="modalTitle">Add a phrase</h2></div><button class="close-btn" id="closeModal">×</button></div>
     <form id="phraseForm">
-      <label>English phrase<div class="voice-input-row"><input id="phraseField" required maxlength="100" placeholder="e.g. Follow up on something"><button class="voice-btn" type="button" id="voiceAdd" aria-label="Add phrase by voice">🎙</button></div><span class="voice-hint" id="voiceHint">Tap the microphone to dictate a phrase. You can also use your iPhone keyboard microphone.</span></label>
-      <label>Meaning / translation<textarea id="meaningField" required maxlength="220" placeholder="Meaning in Russian…"></textarea></label>
-      <label>English definition<textarea id="definitionField" maxlength="260" placeholder="Explain the meaning in simple English…"></textarea></label>
-      <label>Example sentence<textarea id="exampleField" maxlength="260" placeholder="Write a natural example…"></textarea></label>
-      <label>My own sentence<textarea id="ownSentenceField" maxlength="260" placeholder="Create your own sentence…"></textarea></label>
+      <label>English phrase<div class="voice-input-row"><input id="phraseField" required maxlength="100" placeholder="e.g. Follow up on something"><button class="voice-btn" type="button" id="voiceAdd" aria-label="Add phrase by voice"><svg class="mic-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3m-4 0h8"/></svg></button></div><span class="voice-hint" id="voiceHint">Tap the microphone to dictate a phrase. You can also use your iPhone keyboard microphone.</span></label>
+      <label>Meaning / translation<div class="voice-input-row"><textarea id="meaningField" required maxlength="220" placeholder="Meaning in Russian…"></textarea><button class="voice-btn field-voice" type="button" data-voice-target="meaningField" data-voice-lang="ru-RU" aria-label="Dictate translation"><svg class="mic-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3m-4 0h8"/></svg></button></div></label>
+      <label>English definition<div class="voice-input-row"><textarea id="definitionField" maxlength="260" placeholder="Explain the meaning in simple English…"></textarea><button class="voice-btn field-voice" type="button" data-voice-target="definitionField" data-voice-lang="en-US" aria-label="Dictate definition"><svg class="mic-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3m-4 0h8"/></svg></button></div></label>
+      <label>Example sentence<div class="voice-input-row"><textarea id="exampleField" maxlength="260" placeholder="Write a natural example…"></textarea><button class="voice-btn field-voice" type="button" data-voice-target="exampleField" data-voice-lang="en-US" aria-label="Dictate example"><svg class="mic-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3m-4 0h8"/></svg></button></div></label>
       <label>Category<select id="categoryField"><option>Phrasal verb</option><option>Idiom</option><option>Business English</option><option>Phrase</option><option>Vocabulary</option></select></label>
       <div class="form-actions"><button class="primary-btn full" type="submit">Save phrase</button><button class="danger-btn full hidden" type="button" id="deletePhrase">Delete phrase</button></div>
     </form>
