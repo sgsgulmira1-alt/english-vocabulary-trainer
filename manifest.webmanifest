@@ -1,7 +1,7 @@
 {
-  "name": "English Vocabulary Trainer",
-  "short_name": "English Trainer",
-  "description": "Your personal English vocabulary coach",
+  "name": "English Coach",
+  "short_name": "English Coach",
+  "description": "Vocabulary • Speaking • Pronunciation",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

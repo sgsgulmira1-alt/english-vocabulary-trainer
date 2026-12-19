@@ -1,33 +1,22 @@
-# English Vocabulary Trainer — first PWA prototype
+# English Coach 2.0
 
-## What is included
-- Dark, modern mobile-first interface
-- 20 starter phrases (Everyday & Business English)
-- Phrase Bank with search and category filters
-- Add and edit phrases
-- Daily review with simple spaced-repetition intervals
-- American English text-to-speech using the browser/device speech engine
-- Progress dashboard
-- Local browser storage and basic offline caching
+A personal vocabulary and speaking practice PWA with a Modern Dark interface.
 
-## Important
-This is a personal-use PWA prototype, not an App Store app. It must be served over HTTPS to be installable as a home-screen web app. The data is stored locally in the browser on the device. Clearing Safari website data can erase it. This prototype does not yet include cloud sync, account login, automatic backups, or AI correction.
+## Features
+- English Coach name and iPhone home-screen installation support.
+- Phrase bank with Russian meaning, English definition, English example, and personal sentence.
+- Voice phrase entry using browser speech recognition where supported; iPhone keyboard dictation is the fallback.
+- Spaced repetition with Again / Know it ratings and configurable daily goal.
+- Add, edit, and delete phrases.
+- JSON export and exact restore. Before restoring, the app downloads a safety backup of the current collection. CSV export is also available.
+- Local storage migration: existing records in `evt_phrases_v1` are loaded and retained; the app adds missing built-in phrases without deleting existing entries.
+- Responsive bottom navigation and a keyboard-aware, scrollable editor modal for small iPhone screens.
 
-## Free deployment: GitHub Pages
-1. Create/sign in to a GitHub account.
-2. Create a new public repository, for example `english-vocabulary-trainer`.
-3. Upload all files from this folder to the repository root.
-4. In repository Settings → Pages, choose deploy from branch `main`, folder `/ (root)`, and save.
-5. Wait for GitHub Pages to publish the HTTPS address.
-6. On iPhone, open that address in Safari → Share → Add to Home Screen → Add.
+## Publish
+Upload the contents of the `english_vocabulary_trainer` folder to the root of a GitHub Pages repository (or keep the folder as the published path). Open the published URL in Safari on iPhone and use Share → Add to Home Screen.
 
-## iPhone notes
-- Use Safari for the Add to Home Screen step.
-- For a personal project, keep the repository private only if your hosting plan supports the desired Pages configuration; public repository is the simplest free route.
-- Do not enter sensitive information. This version is a local vocabulary notebook.
+## Important data note
+Phrases and progress are stored locally in the browser on the device. Export a JSON backup before changing devices, clearing browser data, or replacing the app. When updating the published files at the same URL, existing browser storage is retained.
 
-## Next improvements
-- Export/import backup file
-- Edit/delete actions with confirmation
-- iCloud sync or another backup method
-- AI-powered sentence correction (requires a secure backend and may incur API costs)
+## Voice input note
+Speech recognition support varies by browser and iOS version. If in-app recognition is unavailable, tap the phrase field and use the microphone button on the iPhone keyboard.

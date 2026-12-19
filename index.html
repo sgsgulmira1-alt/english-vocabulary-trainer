@@ -6,17 +6,17 @@
 <meta name="theme-color" content="#0a1020">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="English Trainer">
+<meta name="apple-mobile-web-app-title" content="English Coach">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
-<title>English Vocabulary Trainer</title>
+<title>English Coach</title>
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 <div class="app-shell">
   <header class="topbar">
-    <div class="brand-mark">E<span>V</span></div>
-    <div class="brand-copy"><div class="eyebrow">YOUR PERSONAL COACH</div><div class="brand-name">English Trainer</div></div>
+    <div class="brand-mark">E<span>C</span></div>
+    <div class="brand-copy"><div class="eyebrow">YOUR PERSONAL COACH</div><div class="brand-name">English Coach</div></div>
     <button class="icon-btn" id="soundToggle" aria-label="Sound settings">♫</button>
   </header>
 
@@ -62,7 +62,7 @@
         <div class="flashcard" id="flashcard">
           <div class="card-top"><span class="tiny-pill" id="reviewCategory">PHRASAL VERB</span><span class="card-counter" id="cardCounter">01</span></div>
           <div class="card-content"><div class="eyebrow">HOW WOULD YOU USE THIS?</div><h2 id="reviewPhrase">Come up with something</h2><button class="reveal-btn" id="revealBtn">Reveal meaning <span>＋</span></button></div>
-          <div class="card-answer hidden" id="cardAnswer"><div class="eyebrow">MEANING</div><p id="reviewMeaning"></p><div class="example-label">NATURAL EXAMPLE</div><p class="example" id="reviewExample"></p><button class="speak-btn" id="speakExample">▶ Listen to example</button></div>
+          <div class="card-answer hidden" id="cardAnswer"><div class="eyebrow">MEANING</div><p id="reviewMeaning"></p><div class="example-label">ENGLISH DEFINITION</div><p id="reviewDefinition" class="phrase-definition"></p><div class="example-label">NATURAL EXAMPLE</div><p class="example" id="reviewExample"></p><div class="example-label">MY SENTENCE</div><p id="reviewOwnSentence" class="phrase-own"></p><button class="speak-btn" id="speakExample">▶ Listen to example</button></div>
         </div>
         <div class="rating-actions hidden" id="ratingActions"><button class="rating-btn again" id="againBtn"><span>↻</span><strong>Still learning</strong><small>Review again soon</small></button><button class="rating-btn know" id="knowBtn"><span>✓</span><strong>Know it</strong><small>Schedule next review</small></button></div>
       </div>
@@ -82,11 +82,32 @@
     </section>
   </main>
 
+    <section class="view" id="settingsView">
+      <div class="page-heading"><div class="eyebrow">MAKE IT YOURS</div><h1>App <span>Settings</span></h1><p>Manage your study routine and protect your vocabulary.</p></div>
+      <div class="settings-card">
+        <h2>Daily review goal</h2><p>Choose how many expressions you want to review each day.</p>
+        <select id="dailyGoal"><option value="5">5 phrases</option><option value="10">10 phrases</option><option value="15">15 phrases</option><option value="20">20 phrases</option><option value="0">No daily limit</option></select>
+      </div>
+      <div class="settings-card">
+        <h2>Backup & restore</h2><p>Export all phrases, meanings, examples, personal sentences and learning progress to a JSON backup file.</p>
+        <button class="primary-btn full" id="exportBackup">Export backup</button>
+        <label class="file-pick">Import backup<input id="importBackup" type="file" accept=".json,application/json"></label>
+        <p class="settings-note">Restoring a backup replaces the current collection with the saved collection. A safety backup of your current data is downloaded first.</p>
+        <button class="secondary-btn full" id="exportCsv">Export phrase list as CSV</button>
+      </div>
+      <div class="settings-card">
+        <h2>Dictionary & translation</h2><p>Look up a phrase or word using free online dictionary and Google Translate pages. These open in your browser.</p>
+        <button class="secondary-btn full" id="openDictionary">Open English dictionary</button>
+        <button class="secondary-btn full" id="openTranslator">Open Google Translate</button>
+      </div>
+      <div class="settings-card"><h2>About English Coach</h2><p>Personal vocabulary trainer · Modern Dark · Version 2.0</p><p class="settings-note">Your data is stored in this browser on this device. Export backups regularly, especially before clearing browser data or changing devices. Voice input depends on browser support; iPhone keyboard dictation is available as a fallback.</p></div>
+    </section>
   <nav class="bottom-nav">
     <button class="nav-item active" data-view="home"><span>⌂</span><small>Home</small></button>
     <button class="nav-item" data-view="bank"><span>▤</span><small>Phrase Bank</small></button>
     <button class="nav-item" data-view="review"><span>◉</span><small>Review</small></button>
     <button class="nav-item" data-view="progress"><span>▥</span><small>Progress</small></button>
+    <button class="nav-item" data-view="settings"><span>⚙</span><small>Settings</small></button>
   </nav>
 </div>
 
@@ -94,11 +115,13 @@
   <div class="modal">
     <div class="modal-head"><div><div class="eyebrow">GROW YOUR VOCABULARY</div><h2 id="modalTitle">Add a phrase</h2></div><button class="close-btn" id="closeModal">×</button></div>
     <form id="phraseForm">
-      <label>English phrase<input id="phraseField" required maxlength="100" placeholder="e.g. Follow up on something"></label>
+      <label>English phrase<div class="voice-input-row"><input id="phraseField" required maxlength="100" placeholder="e.g. Follow up on something"><button class="voice-btn" type="button" id="voiceAdd" aria-label="Add phrase by voice">🎙</button></div><span class="voice-hint" id="voiceHint">Tap the microphone to dictate a phrase. You can also use your iPhone keyboard microphone.</span></label>
       <label>Meaning / translation<textarea id="meaningField" required maxlength="220" placeholder="Meaning in Russian…"></textarea></label>
-      <label>Example sentence<textarea id="exampleField" maxlength="220" placeholder="Write a natural example…"></textarea></label>
+      <label>English definition<textarea id="definitionField" maxlength="260" placeholder="Explain the meaning in simple English…"></textarea></label>
+      <label>Example sentence<textarea id="exampleField" maxlength="260" placeholder="Write a natural example…"></textarea></label>
+      <label>My own sentence<textarea id="ownSentenceField" maxlength="260" placeholder="Create your own sentence…"></textarea></label>
       <label>Category<select id="categoryField"><option>Phrasal verb</option><option>Idiom</option><option>Business English</option><option>Phrase</option><option>Vocabulary</option></select></label>
-      <button class="primary-btn full" type="submit">Save phrase</button>
+      <div class="form-actions"><button class="primary-btn full" type="submit">Save phrase</button><button class="danger-btn full hidden" type="button" id="deletePhrase">Delete phrase</button></div>
     </form>
   </div>
 </div>
