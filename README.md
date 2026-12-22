@@ -1,12 +1,15 @@
-# English Coach 2.0
+# English Coach 3.0
 
 A personal vocabulary and speaking practice PWA with a Modern Dark interface.
 
 ## Features
 - English Coach name and iPhone home-screen installation support.
-- Phrase bank with Russian meaning, English definition, English example, and personal sentence.
+- Phrase bank with Russian meaning, English definition, English example, and personal sentence in the phrase bank.
 - Voice phrase entry using browser speech recognition where supported; iPhone keyboard dictation is the fallback.
-- Spaced repetition with Again / Know it ratings and configurable daily goal.
+- Four-choice spaced repetition: Again, Hard, Good, and Easy, with adaptive intervals and configurable daily goal.
+- Progress dashboard: Learning Streak, Weekly Activity, New Phrases This Week, and Review Accuracy.
+- Cambridge and Oxford dictionary links beside the English Definition field.
+- Russian-language speech recognition for the Russian Translation field.
 - Add, edit, and delete phrases.
 - JSON export and exact restore. Before restoring, the app downloads a safety backup of the current collection. CSV export is also available.
 - Local storage migration: existing records in `evt_phrases_v1` are loaded and retained; the app adds missing built-in phrases without deleting existing entries.

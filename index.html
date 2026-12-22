@@ -17,7 +17,7 @@
   <header class="topbar">
     <img class="brand-mark" src="icon-192.png" alt="C1 English Coach">
     <div class="brand-copy"><div class="eyebrow">YOUR PERSONAL COACH</div><div class="brand-name">English Coach</div></div>
-    <button class="icon-btn" id="soundToggle" aria-label="Sound settings">♫</button><button class="icon-btn settings-shortcut" id="settingsShortcut" aria-label="Open settings" title="Settings">⚙</button>
+    <button class="icon-btn settings-shortcut" id="settingsShortcut" aria-label="Open settings" title="Settings">⚙</button>
   </header>
 
   <main>
@@ -31,7 +31,7 @@
         <div class="stat-card"><div class="stat-label">TOTAL PHRASES</div><div class="stat-number" id="totalCount">20</div><div class="stat-foot">in your phrase bank</div></div>
         <div class="stat-card accent-card"><div class="stat-label">DUE TODAY</div><div class="stat-number" id="dueCount">20</div><div class="stat-foot">ready to review</div></div>
       </div>
-      <div class="section-heading"><div><div class="eyebrow">PICK UP WHERE YOU LEFT OFF</div><h2>Today's focus</h2></div><span class="tiny-pill" id="goalPill">10 MIN</span></div>
+      <div class="section-heading"><div><div class="eyebrow">PICK UP WHERE YOU LEFT OFF</div><h2>Today's focus</h2></div><span class="tiny-pill" id="goalPill">10 PHRASES</span></div>
       <button class="feature-card" id="startReview">
         <div class="feature-icon">↗</div><div class="feature-text"><strong>Daily Review</strong><span>Practice phrases and make them stick.</span></div><div class="arrow">→</div>
       </button>
@@ -62,15 +62,26 @@
         <div class="flashcard" id="flashcard">
           <div class="card-top"><span class="tiny-pill" id="reviewCategory">PHRASAL VERB</span><span class="card-counter" id="cardCounter">01</span></div>
           <div class="card-content"><div class="eyebrow">HOW WOULD YOU USE THIS?</div><h2 id="reviewPhrase">Come up with something</h2><button class="reveal-btn" id="revealBtn">Reveal meaning <span>＋</span></button></div>
-          <div class="card-answer hidden" id="cardAnswer"><div class="eyebrow">MEANING</div><p id="reviewMeaning"></p><div class="example-label">ENGLISH DEFINITION</div><p id="reviewDefinition" class="phrase-definition"></p><div class="example-label">NATURAL EXAMPLE</div><p class="example" id="reviewExample"></p><div class="example-label">MY SENTENCE</div><p id="reviewOwnSentence" class="phrase-own"></p><button class="speak-btn" id="speakExample">▶ Listen to example</button></div>
+          <div class="card-answer hidden" id="cardAnswer"><div class="eyebrow">MEANING</div><p id="reviewMeaning"></p><div class="example-label">ENGLISH DEFINITION</div><p id="reviewDefinition" class="phrase-definition"></p><div class="example-label">NATURAL EXAMPLE</div><p class="example" id="reviewExample"></p><button class="speak-btn" id="speakExample">▶ Listen to example</button></div>
         </div>
-        <div class="rating-actions hidden" id="ratingActions"><button class="rating-btn again" id="againBtn"><span>↻</span><strong>Still learning</strong><small>Review again soon</small></button><button class="rating-btn know" id="knowBtn"><span>✓</span><strong>Know it</strong><small>Schedule next review</small></button></div>
+        <div class="rating-actions four hidden" id="ratingActions">
+          <button class="rating-btn again" data-rating="again"><span>↻</span><strong>Again</strong><small>10 minutes</small></button>
+          <button class="rating-btn hard" data-rating="hard"><span>!</span><strong>Hard</strong><small>Short interval</small></button>
+          <button class="rating-btn good" data-rating="good"><span>✓</span><strong>Good</strong><small>Normal interval</small></button>
+          <button class="rating-btn easy" data-rating="easy"><span>★</span><strong>Easy</strong><small>Long interval</small></button>
+        </div>
       </div>
     </section>
 
     <section class="view" id="progressView">
       <div class="page-heading"><div class="eyebrow">YOUR LEARNING JOURNEY</div><h1>Your <span>Progress</span></h1><p>Consistency is what turns vocabulary into fluency.</p></div>
       <div class="progress-hero"><div class="ring" id="masteryRing"><div><strong id="masteryPercent">0%</strong><span>MASTERED</span></div></div><div><div class="eyebrow">PHRASES YOU KNOW</div><h2 id="masteredCount">0 of 20</h2><p>Keep showing up. You're building a habit.</p></div></div>
+      <div class="stats-grid three">
+        <div class="stat-card"><div class="stat-label">LEARNING STREAK</div><div class="stat-number" id="streakStat">0</div><div class="stat-foot">days in a row</div></div>
+        <div class="stat-card"><div class="stat-label">NEW THIS WEEK</div><div class="stat-number" id="newWeekStat">0</div><div class="stat-foot">phrases added</div></div>
+        <div class="stat-card"><div class="stat-label">REVIEW ACCURACY</div><div class="stat-number" id="accuracyStat">—</div><div class="stat-foot">ratings except Again</div></div>
+      </div>
+      <div class="settings-card weekly-card"><h2>Weekly Activity</h2><p>Reviews completed over the last seven days.</p><div class="weekly-chart" id="weeklyActivity"></div></div>
       <div class="stats-grid three">
         <div class="stat-card"><div class="stat-label">TOTAL</div><div class="stat-number" id="progressTotal">20</div></div>
         <div class="stat-card"><div class="stat-label">LEARNING</div><div class="stat-number" id="learningCount">20</div></div>
@@ -100,7 +111,7 @@
         <button class="secondary-btn full" id="openDictionary">Open English dictionary</button>
         <button class="secondary-btn full" id="openTranslator">Open Google Translate</button>
       </div>
-      <div class="settings-card"><h2>About English Coach</h2><p>Personal vocabulary trainer · Modern Dark · Version 2.0</p><p class="settings-note">Your data is stored in this browser on this device. Export backups regularly, especially before clearing browser data or changing devices. Voice input depends on browser support; iPhone keyboard dictation is available as a fallback.</p></div>
+      <div class="settings-card"><h2>About English Coach</h2><p>Personal vocabulary trainer · Modern Dark · Version 3.0</p><p class="settings-note">Your data is stored in this browser on this device. Export backups regularly, especially before clearing browser data or changing devices. Voice input depends on browser support; iPhone keyboard dictation is available as a fallback.</p></div>
     </section>
   <nav class="bottom-nav">
     <button class="nav-item active" data-view="home"><span>⌂</span><small>Home</small></button>
@@ -115,8 +126,8 @@
     <div class="modal-head"><div><div class="eyebrow">GROW YOUR VOCABULARY</div><h2 id="modalTitle">Add a phrase</h2></div><button class="close-btn" id="closeModal">×</button></div>
     <form id="phraseForm">
       <label>English phrase<div class="voice-input-row"><input id="phraseField" required maxlength="100" placeholder="e.g. Follow up on something"><button class="voice-btn" type="button" id="voiceAdd" aria-label="Add phrase by voice"><svg class="mic-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3m-4 0h8"/></svg></button></div><span class="voice-hint" id="voiceHint">Tap the microphone to dictate a phrase. You can also use your iPhone keyboard microphone.</span></label>
-      <label>Meaning / translation<div class="voice-input-row"><textarea id="meaningField" required maxlength="220" placeholder="Meaning in Russian…"></textarea><button class="voice-btn field-voice" type="button" data-voice-target="meaningField" data-voice-lang="ru-RU" aria-label="Dictate translation"><svg class="mic-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3m-4 0h8"/></svg></button></div></label>
-      <label>English definition<div class="voice-input-row"><textarea id="definitionField" maxlength="260" placeholder="Explain the meaning in simple English…"></textarea><button class="voice-btn field-voice" type="button" data-voice-target="definitionField" data-voice-lang="en-US" aria-label="Dictate definition"><svg class="mic-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3m-4 0h8"/></svg></button></div></label>
+      <label>Russian Translation<div class="voice-input-row"><textarea id="meaningField" required maxlength="220" placeholder="Meaning in Russian…"></textarea><button class="voice-btn field-voice" type="button" data-voice-target="meaningField" data-voice-lang="ru-RU" aria-label="Dictate translation"><svg class="mic-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3m-4 0h8"/></svg></button></div></label>
+      <label>English Definition <span class="dictionary-links"><a href="https://dictionary.cambridge.org/dictionary/english/" target="_blank" rel="noopener">Cambridge</a><a href="https://www.oxfordlearnersdictionaries.com/definition/english/" target="_blank" rel="noopener">Oxford</a></span><div class="voice-input-row"><textarea id="definitionField" maxlength="260" placeholder="Explain the meaning in simple English…"></textarea><button class="voice-btn field-voice" type="button" data-voice-target="definitionField" data-voice-lang="en-US" aria-label="Dictate definition"><svg class="mic-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3m-4 0h8"/></svg></button></div></label>
       <label>Example sentence<div class="voice-input-row"><textarea id="exampleField" maxlength="260" placeholder="Write a natural example…"></textarea><button class="voice-btn field-voice" type="button" data-voice-target="exampleField" data-voice-lang="en-US" aria-label="Dictate example"><svg class="mic-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3m-4 0h8"/></svg></button></div></label>
       <label>Category<select id="categoryField"><option>Phrasal verb</option><option>Idiom</option><option>Business English</option><option>Phrase</option><option>Vocabulary</option></select></label>
       <div class="form-actions"><button class="primary-btn" type="submit">Save phrase</button><button class="secondary-btn cancel-phrase-btn" type="button" id="cancelPhrase">Cancel</button></div>
