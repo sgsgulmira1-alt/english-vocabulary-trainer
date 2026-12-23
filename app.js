@@ -184,10 +184,10 @@ function startIOSDictation(targetId,lang,button,hint,SpeechRecognition,requestId
   }
   try{
     window.speechSynthesis.cancel();
-    const warmup=new SpeechSynthesisUtterance(lang==="ru-RU"?"Готово.":"Ready.");
+    const warmup=new SpeechSynthesisUtterance("\u200B"); // Zero-width character: primes iOS speech service without spoken words.
     warmup.lang=lang;
     warmup.rate=1;
-    warmup.volume=0; // Keep the iOS audio-service warm-up completely silent.
+    warmup.volume=0; // Keep the iOS audio-service warm-up silent; text contains no audible words.
     session.warmup=warmup;
     warmup.onerror=()=>{
       if(activeVoiceSession===session)finish("Не удалось подготовить голосовой сервис. Попробуй микрофон клавиатуры.");
