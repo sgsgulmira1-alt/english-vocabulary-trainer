@@ -89,19 +89,26 @@ function startDictation(targetId, lang, button, hint=null){
     if(hint)hint.textContent=lang==="ru-RU"?"Запись остановлена.":"Voice input stopped.";
     return;
   }
-  const session={stopRequested:false,recognition:null,restarts:0,failed:false,baseValue:target.value||"",restartTimer:null};
+  const session={stopRequested:false,recognition:null,restarts:0,failed:false,baseValue:target.value||"",finalText:"",interimText:"",restartTimer:null};
   button._voiceSession=session;
   const setListening=(on)=>{
     button.dataset.listening=on?"true":"false";
     button.classList.toggle("listening",on);
     button.setAttribute("aria-pressed",on?"true":"false");
   };
-  const appendText=(value)=>{
-    const addition=(value||"").trim();
-    if(!addition)return;
-    const current=target.value||"";
-    const separator=current.trim()&&!/\s$/.test(current)?" ":"";
-    target.value=current+separator+addition;
+  const joinVoiceParts=(...parts)=>{
+    let out="";
+    for(const part of parts){
+      const value=(part||"").trim();
+      if(!value)continue;
+      out+=(out&&!/\s$/.test(out)?" ":"")+value;
+    }
+    return out;
+  };
+  const renderVoiceText=()=>{
+    // Show interim words in the actual field immediately. When the browser
+    // finalizes them, they move from interimText to finalText without duplication.
+    target.value=joinVoiceParts(session.baseValue,session.finalText,session.interimText);
     target.dispatchEvent(new Event("input",{bubbles:true}));
   };
   const finish=(message)=>{
@@ -130,6 +137,7 @@ function startDictation(targetId, lang, button, hint=null){
           return;
         }
         session.restarts=0;
+        session.interimText="";
         setListening(true);
         if(hint)hint.textContent=lang==="ru-RU"?"Слушаю… Говорите. Паузы допустимы. Нажмите микрофон, чтобы закончить.":"Listening… Speak naturally. Pauses are okay. Tap the mic to finish.";
       };
@@ -139,9 +147,14 @@ function startDictation(targetId, lang, button, hint=null){
         for(let i=event.resultIndex;i<event.results.length;i++){
           const result=event.results[i];
           const transcript=result?.[0]?.transcript||"";
-          if(result.isFinal)appendText(transcript);
-          else interim+=transcript;
+          if(result.isFinal){
+            session.finalText=joinVoiceParts(session.finalText,transcript);
+          }else{
+            interim=joinVoiceParts(interim,transcript);
+          }
         }
+        session.interimText=interim;
+        renderVoiceText();
         if(hint&&interim.trim())hint.textContent=(lang==="ru-RU"?"Распознаю: ":"Recognizing: ")+interim.trim();
       };
       rec.onerror=(event)=>{
@@ -161,6 +174,13 @@ function startDictation(targetId, lang, button, hint=null){
       };
       rec.onend=()=>{
         if(button._voiceSession!==session||session.stopRequested)return;
+        // Preserve the best available transcript if the browser ends while it
+        // is still marked interim, then continue the same user-started session.
+        if(session.interimText.trim()){
+          session.finalText=joinVoiceParts(session.finalText,session.interimText);
+          session.interimText="";
+          renderVoiceText();
+        }
         // iOS frequently closes a recognition instance after a short pause.
         // Restart it without requiring another tap; keep the same field/session.
         session.restarts++;
