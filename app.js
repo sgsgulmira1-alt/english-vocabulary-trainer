@@ -42,7 +42,8 @@ document.getElementById("phraseField").addEventListener("input",updateDictionary
 document.getElementById("getDefinitionBtn").addEventListener("click",()=>fetchEnglishDefinition(true));
 document.getElementById("phraseField").addEventListener("blur",()=>{if(!document.getElementById("definitionField").value.trim())fetchEnglishDefinition(false)});
 function editPhrase(id){let p=phrases.find(x=>x.id===id);if(!p)return;openModal(p)}function closeModal(){modal.classList.add("hidden")}document.getElementById("addBtn").onclick=()=>openModal();document.getElementById("closeModal").onclick=closeModal;document.getElementById("cancelPhrase").onclick=closeModal;modal.addEventListener("click",e=>{if(e.target===modal)closeModal()});
-document.getElementById("phraseForm").onsubmit=e=>{e.preventDefault();let item={phrase:phraseField.value.trim(),meaning:meaningField.value.trim(),definition:definitionField.value.trim(),example:exampleField.value.trim(),category:categoryField.value};if(!item.phrase||!item.meaning)return;if(editingId)Object.assign(phrases.find(x=>x.id===editingId),item);else phrases.unshift({id:Date.now(),...item,ownSentence:"",level:0,due:Date.now(),reviews:0,known:false,createdAt:Date.now(),intervalDays:0,easeFactor:2.5});closeModal();save();toast(editingId?"Phrase updated.":"Phrase added.")};
+function phraseKey(value){return String(value||"").trim().replace(/\s+/g," ").toLocaleLowerCase("en-US")}
+document.getElementById("phraseForm").onsubmit=e=>{e.preventDefault();let item={phrase:phraseField.value.trim().replace(/\s+/g," "),meaning:meaningField.value.trim(),definition:definitionField.value.trim(),example:exampleField.value.trim(),category:categoryField.value};if(!item.phrase||!item.meaning)return;const key=phraseKey(item.phrase);const duplicate=phrases.find(p=>phraseKey(p.phrase)===key&&p.id!==editingId);if(duplicate){const openExisting=confirm(`This phrase already exists in your Phrase Bank:\n\n“${duplicate.phrase}”\n\nWould you like to open the existing card instead?`);if(openExisting){closeModal();editPhrase(duplicate.id)}return;}if(editingId)Object.assign(phrases.find(x=>x.id===editingId),item);else phrases.unshift({id:Date.now(),...item,ownSentence:"",level:0,due:Date.now(),reviews:0,known:false,createdAt:Date.now(),intervalDays:0,easeFactor:2.5});closeModal();save();toast(editingId?"Phrase updated.":"Phrase added.")};
 
 function renderProgress(){let n=phrases.length,k=mastered(),pct=n?Math.round(k/n*100):0,rv=phrases.reduce((s,p)=>s+(p.reviews||0),0);document.getElementById("masteryPercent").textContent=pct+"%";document.getElementById("masteredCount").textContent=`${k} of ${n}`;document.getElementById("masteryRing").style.background=`conic-gradient(#60d5cb ${pct*3.6}deg,#273b56 0deg)`;document.getElementById("progressTotal").textContent=n;document.getElementById("learningCount").textContent=n-k;document.getElementById("reviewTotal").textContent=rv;
   const log=reviewLog(),today=localDay(),daySet=new Set(log.map(x=>x.date));let streak=0,d=new Date();if(!daySet.has(today))d.setDate(d.getDate()-1);while(daySet.has(localDay(d.getTime()))){streak++;d.setDate(d.getDate()-1)}
@@ -71,14 +72,31 @@ function setVoiceButton(button,on){
 }
 function stopVoiceSession(message="Запись остановлена."){
   const old=activeVoiceSession;
-  if(!old)return;
+  if(!old)return Promise.resolve();
   activeVoiceSession=null;
   old.stopRequested=true;
   clearTimeout(old.restartTimer);
   clearTimeout(old.noResultTimer);
   setVoiceButton(old.button,false);
-  try{old.recognition?.abort?.();}catch(e){try{old.recognition?.stop?.()}catch(_){}}
   if(old.hint)old.hint.textContent=message;
+  // iOS Safari may keep its speech service busy after abort(). Ask it to stop
+  // gracefully and wait for the actual onend event before opening another session.
+  return new Promise(resolve=>{
+    let settled=false;
+    const done=()=>{if(settled)return;settled=true;clearTimeout(old.handoffTimer);resolve();};
+    old.resolveHandoff=done;
+    old.handoffTimer=setTimeout(()=>{
+      try{old.recognition?.abort?.()}catch(e){}
+      setTimeout(done,350);
+    },2200);
+    try{
+      if(old.recognition)old.recognition.stop();
+      else setTimeout(done,250);
+    }catch(e){
+      try{old.recognition?.abort?.()}catch(_){}
+      setTimeout(done,350);
+    }
+  });
 }
 function startDictation(targetId,lang,button,hint=null){
   const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -95,7 +113,7 @@ function startDictation(targetId,lang,button,hint=null){
     return;
   }
   const previous=activeVoiceSession;
-  if(previous)stopVoiceSession("Переключаюсь на другое поле…");
+  const handoff=previous?stopVoiceSession("Переключаюсь на другое поле…"):Promise.resolve();
   const requestId=++voiceRequestId;
   const begin=()=>{
     if(requestId!==voiceRequestId)return;
@@ -159,6 +177,7 @@ function startDictation(targetId,lang,button,hint=null){
           else if(event.error==="network")session.networkErrors=(session.networkErrors||0)+1;
         };
         rec.onend=()=>{
+          if(session.resolveHandoff){session.resolveHandoff();session.resolveHandoff=null;}
           if(activeVoiceSession!==session||session.stopRequested)return;
           clearTimeout(session.noResultTimer);
           if(session.interimText.trim()){
@@ -166,7 +185,7 @@ function startDictation(targetId,lang,button,hint=null){
           }
           session.restarts++;
           if((session.networkErrors||0)>=2){finish("ОШИБКА СЕТИ: распознавание не удалось продолжить. Проверь интернет и попробуй снова.");return;}
-          if(session.restarts>6){finish(session.gotResult?"РАСПОЗНАВАНИЕ ЗАВЕРШЕНО — текст сохранён.":"РАСПОЗНАВАНИЕ ОСТАНОВИЛОСЬ — текст не получен. Нажми микрофон, чтобы повторить.");return;}
+          if(session.restarts>2){finish(session.gotResult?"РАСПОЗНАВАНИЕ ЗАВЕРШЕНО — текст сохранён.":"НЕ УДАЛОСЬ ПОЛУЧИТЬ ТЕКСТ. Safari завершил распознавание без результата. Нажми микрофон ещё раз или используй микрофон клавиатуры.");return;}
           status(session.gotResult?(lang==="ru-RU"?"ТЕКСТ СОХРАНЁН — продолжаю слушать…":"TEXT SAVED — continuing to listen…"):(lang==="ru-RU"?"ПОКА НЕТ РЕЗУЛЬТАТА — повторяю подключение…":"NO RESULT YET — reconnecting…"));
           session.restartTimer=setTimeout(()=>{if(activeVoiceSession===session&&!session.stopRequested)startInstance();},650);
         };
@@ -181,9 +200,9 @@ function startDictation(targetId,lang,button,hint=null){
     status(lang==="ru-RU"?"ПОДКЛЮЧАЮ МИКРОФОН…":"CONNECTING TO MICROPHONE…");
     startInstance();
   };
-  // Safari may dispatch the old recognizer's onend asynchronously after abort.
-  // A short handover prevents the old language/session from blocking the next field.
-  if(previous)setTimeout(begin,700);else begin();
+  // Do not guess a fixed delay: wait for Safari's actual onend signal (with a
+  // bounded fallback) before starting the next field's recognizer.
+  handoff.then(()=>{if(requestId===voiceRequestId)begin();});
 }
 const phraseVoiceHint=document.getElementById("voiceHint");
 document.getElementById("voiceAdd").addEventListener("click",()=>startDictation("phraseField","en-US",document.getElementById("voiceAdd"),phraseVoiceHint));

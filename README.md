@@ -47,3 +47,11 @@ Version 3.0.6: Review ratings (Again, Hard, Good, Easy) are visible immediately 
 - Final and interim segments are composed separately to reduce duplicate text when the browser finalizes a phrase.
 - Service worker cache key bumped to force installed PWAs to fetch the new app bundle.
 - Existing phrase storage, review data, and app icons are unchanged.
+
+
+## Version 3.0.11 — iOS Safari session handoff
+- Speech recognition now waits for the previous iOS Safari recognition instance to emit its actual `end` event before starting dictation in another field.
+- Switching fields requests a graceful `stop()` first; `abort()` is used only as a bounded fallback if Safari does not release the recognizer.
+- Reduced silent no-result restart loops and made the final no-result state explicit in the field status.
+- Updated the visible app version and Service Worker cache key.
+- Existing phrase storage, review data, and app icons are unchanged.
