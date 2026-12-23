@@ -41,7 +41,7 @@ Speech recognition support varies by browser and iOS version. If in-app recognit
 Version 3.0.6: Review ratings (Again, Hard, Good, Easy) are visible immediately on the front of each review card, so a known phrase can be rated without revealing its meaning. Ratings remain available after revealing the answer.
 
 
-## Version 3.0.9 — Live speech transcript and cache refresh
+## Version 3.0.10 — Live speech transcript and cache refresh
 - Interim speech recognition results are now shown directly in the active input field, not only in the small status hint.
 - Interim text is promoted to the retained transcript if the browser ends a recognition instance before marking it final.
 - Final and interim segments are composed separately to reduce duplicate text when the browser finalizes a phrase.
