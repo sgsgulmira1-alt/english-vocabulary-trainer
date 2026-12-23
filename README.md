@@ -1,4 +1,4 @@
-# English Coach 3.0
+# English Coach 3.0.2
 
 A personal vocabulary and speaking practice PWA with a Modern Dark interface.
 
@@ -23,3 +23,10 @@ Phrases and progress are stored locally in the browser on the device. Export a J
 
 ## Voice input note
 Speech recognition support varies by browser and iOS version. If in-app recognition is unavailable, tap the phrase field and use the microphone button on the iPhone keyboard.
+
+
+## Version 3.0.3 — Dictionary lookup
+- Added a free English Dictionary API lookup for single-word definitions.
+- Added a Get Definition button; it fills the English Definition field when a definition is available.
+- Added automatic lookup when leaving the English Phrase field if the definition is empty.
+- Added Google search fallback alongside Cambridge and Oxford links. Multi-word expressions may require Google because the free API primarily supports individual words.

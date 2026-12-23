@@ -33,7 +33,14 @@ function rate(rating){let p=currentQueue[currentIndex];if(!p)return;const now=Da
   else if(rating==="easy"){p.level=Math.min((p.level||0)+1,8);p.easeFactor=Math.min(3.2,p.easeFactor+0.15);p.intervalDays=previous===0?4:Math.max(2,Math.round(previous*p.easeFactor*1.5));p.known=p.level>=2;p.due=now+p.intervalDays*DAY}
   recordReview(rating);save();currentIndex++;if(currentIndex>=currentQueue.length){document.getElementById("reviewArea").classList.add("hidden");document.getElementById("reviewEmpty").classList.remove("hidden");document.getElementById("reviewEmpty").querySelector("h2").textContent="Review session complete!";document.getElementById("reviewEmpty").querySelector("p").textContent="Great work. Your next review is scheduled."}else showCard();updateReviewProgress()}
 document.querySelectorAll("[data-rating]").forEach(b=>b.onclick=()=>rate(b.dataset.rating));document.getElementById("speakExample").onclick=()=>{let t=document.getElementById("reviewExample").textContent;if("speechSynthesis"in window){let u=new SpeechSynthesisUtterance(t);u.lang="en-US";speechSynthesis.speak(u)}};
-let modal=document.getElementById("phraseModal");function openModal(p=null){editingId=p?.id||null;document.getElementById("modalTitle").textContent=p?"Edit phrase":"Add a phrase";["phrase","meaning","definition","example","category"].forEach(k=>{let id={phrase:"phraseField",meaning:"meaningField",definition:"definitionField",example:"exampleField",category:"categoryField"}[k];document.getElementById(id).value=p?.[k]|| (k==="category"?"Phrasal verb":"")});modal.classList.remove("hidden")}
+function dictionarySlug(value){return String(value||"").trim().toLowerCase().replace(/[’']/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")}
+function updateDictionaryLinks(){const phrase=document.getElementById("phraseField").value.trim(),slug=dictionarySlug(phrase),q=encodeURIComponent(phrase+" English meaning definition");document.getElementById("cambridgeLink").href="https://dictionary.cambridge.org/dictionary/english/"+(slug?encodeURIComponent(slug):"");document.getElementById("oxfordLink").href="https://www.oxfordlearnersdictionaries.com/definition/english/"+(slug?encodeURIComponent(slug):"");document.getElementById("googleLink").href="https://www.google.com/search?q="+q}
+async function fetchEnglishDefinition(force=false){const phrase=document.getElementById("phraseField").value.trim(),field=document.getElementById("definitionField"),status=document.getElementById("definitionStatus"),btn=document.getElementById("getDefinitionBtn");if(!phrase){status.textContent="Enter an English word first.";return}if(field.value.trim()&&!force){status.textContent="Definition already entered. Use Get Definition to replace it.";return}if(phrase.split(/\\s+/).length>1){status.textContent="This free dictionary mainly supports single words. Try Google for this expression.";return}btn.disabled=true;status.textContent="Looking up definition…";try{const response=await fetch("https://api.dictionaryapi.dev/api/v2/entries/en/"+encodeURIComponent(phrase),{headers:{Accept:"application/json"}});if(!response.ok)throw new Error(response.status===404?"No definition found for this word.":"Dictionary service unavailable.");const data=await response.json(),defs=[];(data||[]).forEach(entry=>(entry.meanings||[]).forEach(meaning=>(meaning.definitions||[]).forEach(d=>{if(d.definition&&!defs.includes(d.definition))defs.push(d.definition)})));if(!defs.length)throw new Error("No definition found.");field.value=defs[0];field.dispatchEvent(new Event("input",{bubbles:true}));status.textContent="Definition added · Free Dictionary API";}catch(err){status.textContent=(err.message||"Lookup failed.")+" You can search Google instead.";}finally{btn.disabled=false}}
+
+let modal=document.getElementById("phraseModal");function openModal(p=null){editingId=p?.id||null;document.getElementById("modalTitle").textContent=p?"Edit phrase":"Add a phrase";["phrase","meaning","definition","example","category"].forEach(k=>{let id={phrase:"phraseField",meaning:"meaningField",definition:"definitionField",example:"exampleField",category:"categoryField"}[k];document.getElementById(id).value=p?.[k]|| (k==="category"?"Phrasal verb":"")});updateDictionaryLinks();modal.classList.remove("hidden")}
+document.getElementById("phraseField").addEventListener("input",updateDictionaryLinks);
+document.getElementById("getDefinitionBtn").addEventListener("click",()=>fetchEnglishDefinition(true));
+document.getElementById("phraseField").addEventListener("blur",()=>{if(!document.getElementById("definitionField").value.trim())fetchEnglishDefinition(false)});
 function editPhrase(id){let p=phrases.find(x=>x.id===id);if(!p)return;openModal(p)}function closeModal(){modal.classList.add("hidden")}document.getElementById("addBtn").onclick=()=>openModal();document.getElementById("closeModal").onclick=closeModal;document.getElementById("cancelPhrase").onclick=closeModal;modal.addEventListener("click",e=>{if(e.target===modal)closeModal()});
 document.getElementById("phraseForm").onsubmit=e=>{e.preventDefault();let item={phrase:phraseField.value.trim(),meaning:meaningField.value.trim(),definition:definitionField.value.trim(),example:exampleField.value.trim(),category:categoryField.value};if(!item.phrase||!item.meaning)return;if(editingId)Object.assign(phrases.find(x=>x.id===editingId),item);else phrases.unshift({id:Date.now(),...item,ownSentence:"",level:0,due:Date.now(),reviews:0,known:false,createdAt:Date.now(),intervalDays:0,easeFactor:2.5});closeModal();save();toast(editingId?"Phrase updated.":"Phrase added.")};
 
@@ -52,22 +59,103 @@ document.getElementById("exportCsv").onclick=()=>{let cols=["phrase","meaning","
 document.getElementById("dailyGoal").value=localStorage.getItem("ec_goal")||"10";document.getElementById("dailyGoal").onchange=e=>{localStorage.setItem("ec_goal",e.target.value);updateGoalLabel();toast("Daily goal saved.")};
 document.getElementById("openDictionary").onclick=()=>window.open("https://dictionary.cambridge.org/","_blank","noopener");document.getElementById("openTranslator").onclick=()=>window.open("https://translate.google.com/","_blank","noopener");
 
-// Voice input for every text field. Translation is recognized in Russian; other fields in US English.
+// Robust voice input for all phrase fields.
+// Web Speech API is browser-dependent; collect every final segment and never
+// append interim hypotheses, which would otherwise duplicate or overwrite text.
 function startDictation(targetId, lang, button, hint=null){
   const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
   const target=document.getElementById(targetId);
-  if(!SpeechRecognition){if(hint)hint.textContent="Direct voice recognition isn't available here. Use your iPhone keyboard microphone.";target.focus();toast("Use the microphone on your keyboard.");return;}
-  if(button.dataset.listening==="true"){button._recognition?.stop();return;}
-  const rec=new SpeechRecognition();rec.lang=lang;rec.interimResults=false;rec.maxAlternatives=1;button._recognition=rec;
-  rec.onstart=()=>{button.dataset.listening="true";button.classList.add("listening");button.classList.add("listening");if(hint)hint.textContent="Listening…";};
-  rec.onresult=e=>{const spoken=e.results?.[0]?.[0]?.transcript||"";if(spoken){const addition=spoken.trim();target.value=(target.value.trim()?target.value.trim()+" ":"")+addition;if(hint)hint.textContent="Voice input captured. You can edit it before saving.";target.focus();}};
-  rec.onerror=e=>{if(hint)hint.textContent=e.error==="not-allowed"?"Microphone access was blocked. Allow microphone access in your browser settings.":"Voice input stopped. Try again or use keyboard dictation.";};
-  rec.onend=()=>{button.dataset.listening="false";button.classList.remove("listening");};
-  try{rec.start()}catch(e){if(hint)hint.textContent="Couldn't start voice input. Try again.";}
+  if(!target)return;
+  if(!SpeechRecognition){
+    if(hint)hint.textContent="Speech recognition is not supported in this browser. Try the keyboard microphone.";
+    toast("Direct voice recognition isn't supported here. Try your keyboard microphone.");
+    return;
+  }
+  if(button.dataset.listening==="true"){
+    button._recognition?.stop();
+    return;
+  }
+  const rec=new SpeechRecognition();
+  rec.lang=lang;
+  rec.continuous=true;
+  rec.interimResults=true;
+  rec.maxAlternatives=3;
+  button._recognition=rec;
+  let appendedAny=false;
+  let finalTranscript="";
+  let lastInterim="";
+  const appendText=(value)=>{
+    const addition=(value||"").trim();
+    if(!addition)return;
+    const current=target.value||"";
+    const separator=current.trim()&&!/\s$/.test(current)?" ":"";
+    target.value=current+separator+addition;
+    target.dispatchEvent(new Event("input",{bubbles:true}));
+    appendedAny=true;
+  };
+  rec.onstart=()=>{
+    button.dataset.listening="true";
+    button.classList.add("listening");
+    button.setAttribute("aria-pressed","true");
+    if(hint)hint.textContent=lang==="ru-RU"?"Слушаю… Говорите фразу или предложение.":"Listening… Speak naturally; full sentences are supported.";
+  };
+  rec.onresult=(event)=>{
+    let interim="";
+    for(let i=event.resultIndex;i<event.results.length;i++){
+      const result=event.results[i];
+      const textValue=result?.[0]?.transcript||"";
+      if(result.isFinal){
+        const clean=textValue.trim();
+        if(clean){appendText(clean);finalTranscript+=(finalTranscript?" ":"")+clean;}
+      }else{
+        interim+=textValue;
+      }
+    }
+    lastInterim=interim.trim();
+    if(hint){
+      if(lastInterim)hint.textContent=(lang==="ru-RU"?"Распознаю: ":"Recognizing: ")+lastInterim;
+      else if(appendedAny)hint.textContent=lang==="ru-RU"?"Текст добавлен. Можно продолжить говорить или нажать микрофон для завершения.":"Text added. Keep speaking or tap the microphone to finish.";
+    }
+  };
+  rec.onerror=(event)=>{
+    const messages={
+      "not-allowed":"Microphone access is blocked. Allow microphone access in your browser settings.",
+      "service-not-allowed":"Speech recognition service is unavailable. Check browser permissions.",
+      "no-speech":"No speech detected. Try speaking a little closer to the microphone.",
+      "audio-capture":"No microphone was found. Check your device microphone.",
+      "network":"Speech recognition service connection failed. Check your internet connection.",
+      "language-not-supported":"This browser does not support the selected recognition language."
+    };
+    const msg=messages[event.error]||("Voice input error: "+event.error+". Please try again.");
+    if(hint)hint.textContent=msg;
+    if(event.error!=="no-speech")toast(msg);
+  };
+  rec.onend=()=>{
+    button.dataset.listening="false";
+    button.classList.remove("listening");
+    button.setAttribute("aria-pressed","false");
+    if(hint){
+      if(appendedAny)hint.textContent=lang==="ru-RU"?"Голосовой ввод завершён. Проверьте текст перед сохранением.":"Voice input finished. Review the text before saving.";
+      else if(!hint.textContent.includes("blocked")&&!hint.textContent.includes("error")&&!hint.textContent.includes("No speech"))hint.textContent=lang==="ru-RU"?"Речь не распознана. Попробуйте ещё раз.":"No speech was captured. Please try again.";
+    }
+    button._recognition=null;
+  };
+  try{rec.start();}
+  catch(error){
+    button.dataset.listening="false";
+    button.classList.remove("listening");
+    if(hint)hint.textContent="Couldn't start voice input. Wait a moment and try again.";
+    toast("Couldn't start voice input. Please try again.");
+  }
 }
 const phraseVoiceHint=document.getElementById("voiceHint");
 document.getElementById("voiceAdd").addEventListener("click",()=>startDictation("phraseField","en-US",document.getElementById("voiceAdd"),phraseVoiceHint));
-document.querySelectorAll(".field-voice").forEach(btn=>btn.addEventListener("click",()=>startDictation(btn.dataset.voiceTarget,btn.dataset.voiceLang,btn)));
+document.querySelectorAll(".field-voice").forEach(btn=>{
+  const label=btn.closest("label");
+  let status=label?.querySelector(".field-voice-hint");
+  if(!status&&label){status=document.createElement("span");status.className="voice-hint field-voice-hint";btn.closest(".voice-input-row")?.after(status);}
+  btn.addEventListener("click",()=>startDictation(btn.dataset.voiceTarget,btn.dataset.voiceLang,btn,status));
+});
 // Keep the editor inside the visible iPhone viewport when the software keyboard opens.
 function syncVisibleViewport(){if(window.visualViewport){document.documentElement.style.setProperty("--visible-height",window.visualViewport.height+"px");document.documentElement.style.setProperty("--visible-top",window.visualViewport.offsetTop+"px");}}
 if(window.visualViewport){window.visualViewport.addEventListener("resize",syncVisibleViewport);window.visualViewport.addEventListener("scroll",syncVisibleViewport);}
