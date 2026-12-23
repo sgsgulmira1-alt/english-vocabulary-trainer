@@ -73,9 +73,20 @@ function startDictation(targetId, lang, button, hint=null){
   }
   const active=button._voiceSession;
   if(active){
+    // Stop must be immediate in the UI. On iOS Safari, SpeechRecognition.onend
+    // can be delayed or occasionally never arrive after stop(); waiting for it
+    // leaves the mic looking active and the session can appear impossible to stop.
     active.stopRequested=true;
-    active.recognition?.stop();
-    if(hint)hint.textContent=lang==="ru-RU"?"Останавливаю запись…":"Stopping voice input…";
+    clearTimeout(active.restartTimer);
+    button._voiceSession=null;
+    button.dataset.listening="false";
+    button.classList.remove("listening");
+    button.setAttribute("aria-pressed","false");
+    try{
+      if(active.recognition?.abort) active.recognition.abort();
+      else active.recognition?.stop();
+    }catch(e){}
+    if(hint)hint.textContent=lang==="ru-RU"?"Запись остановлена.":"Voice input stopped.";
     return;
   }
   const session={stopRequested:false,recognition:null,restarts:0,failed:false,baseValue:target.value||"",restartTimer:null};
