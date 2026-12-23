@@ -123,11 +123,18 @@ function startDictation(targetId, lang, button, hint=null){
       rec.interimResults=true;
       rec.maxAlternatives=3;
       rec.onstart=()=>{
+        // A browser may deliver onstart after the user has already tapped Stop.
+        // Ignore late start events so they cannot reactivate the microphone UI.
+        if(button._voiceSession!==session||session.stopRequested){
+          try{rec.abort();}catch(e){}
+          return;
+        }
         session.restarts=0;
         setListening(true);
         if(hint)hint.textContent=lang==="ru-RU"?"Слушаю… Говорите. Паузы допустимы. Нажмите микрофон, чтобы закончить.":"Listening… Speak naturally. Pauses are okay. Tap the mic to finish.";
       };
       rec.onresult=(event)=>{
+        if(button._voiceSession!==session||session.stopRequested)return;
         let interim="";
         for(let i=event.resultIndex;i<event.results.length;i++){
           const result=event.results[i];
@@ -138,6 +145,7 @@ function startDictation(targetId, lang, button, hint=null){
         if(hint&&interim.trim())hint.textContent=(lang==="ru-RU"?"Распознаю: ":"Recognizing: ")+interim.trim();
       };
       rec.onerror=(event)=>{
+        if(button._voiceSession!==session||session.stopRequested)return;
         const fatal=["not-allowed","service-not-allowed","audio-capture","language-not-supported"].includes(event.error);
         const messages={
           "not-allowed":"Разреши доступ к микрофону в настройках браузера.",
