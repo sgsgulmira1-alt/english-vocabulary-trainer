@@ -25,8 +25,17 @@ Phrases and progress are stored locally in the browser on the device. Export a J
 Speech recognition support varies by browser and iOS version. If in-app recognition is unavailable, tap the phrase field and use the microphone button on the iPhone keyboard.
 
 
-## Version 3.0.3 — Dictionary lookup
+## Version 3.0.6 — Dictionary lookup
 - Added a free English Dictionary API lookup for single-word definitions.
 - Added a Get Definition button; it fills the English Definition field when a definition is available.
 - Added automatic lookup when leaving the English Phrase field if the definition is empty.
 - Added Google search fallback alongside Cambridge and Oxford links. Multi-word expressions may require Google because the free API primarily supports individual words.
+
+
+## 3.0.6 Voice and editor stability
+- Voice recognition now restarts after browser-imposed pauses while the user-started session remains active; tap the microphone again to stop.
+- Supports repeat dictation sessions and appends final transcript segments to the selected field.
+- Removed automatic smooth scroll-on-focus that caused the phrase editor to jump; the editor opens at the top and scrolls internally.
+
+
+Version 3.0.6: Review ratings (Again, Hard, Good, Easy) are visible immediately on the front of each review card, so a known phrase can be rated without revealing its meaning. Ratings remain available after revealing the answer.

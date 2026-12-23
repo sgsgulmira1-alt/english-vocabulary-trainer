@@ -64,3 +64,17 @@ html{height:100%;-webkit-text-size-adjust:100%;}body{min-height:100%;min-height:
 .rating-actions.four{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}.rating-actions.four .rating-btn{padding:11px 3px;min-width:0}.rating-actions.four .rating-btn strong{font-size:10px}.rating-actions.four .rating-btn small{font-size:8px}.rating-btn.hard{border-color:#715c39;background:#2b251b}.rating-btn.hard>span{color:#f1c477}.rating-btn.good{border-color:#286b64;background:#102b2c}.rating-btn.good>span{color:#66dfb3}.rating-btn.easy{border-color:#4c5c91;background:#1b2340}.rating-btn.easy>span{color:#a9baff}.dictionary-links{display:inline-flex;gap:9px;margin-left:7px;font-size:10px;font-weight:600}.dictionary-links a{color:#82baff;text-decoration:none}.weekly-card{margin:14px 0;padding:17px;border:1px solid var(--line);border-radius:18px;background:var(--panel)}.weekly-card h2{font:700 15px Manrope;margin:0 0 5px}.weekly-card p{font-size:10px;color:var(--muted);margin:0}.weekly-chart{display:grid;grid-template-columns:repeat(7,1fr);gap:9px;align-items:end;margin-top:16px}.weekly-day{display:grid;justify-items:center;gap:5px;font-size:9px;color:var(--muted)}.weekly-day strong{font-size:10px;color:#dce8f8}.weekly-bar-wrap{height:62px;display:flex;align-items:end}.weekly-bar{width:16px;max-width:100%;border-radius:5px 5px 2px 2px;background:linear-gradient(180deg,#60d5cb,#4a8dd5)}
 
 .definition-tools{display:flex;align-items:center;gap:10px;margin-top:8px}.definition-tools button{border:1px solid #3c648b;border-radius:9px;background:#193554;color:#c5e5ff;padding:8px 12px;font:600 11px inherit}.definition-tools button:disabled{opacity:.55}.definition-tools span{font-size:10px;line-height:1.35;color:#8197b5}.dictionary-links{flex-wrap:wrap}
+
+/* Stable phrase editor: pin the dialog to the top of the visible screen.
+   Only the dialog body scrolls; focusing fields must not move the backdrop. */
+.modal-backdrop{align-items:flex-start!important;justify-content:center!important;overflow:hidden!important;padding:calc(8px + env(safe-area-inset-top)) 10px calc(8px + env(safe-area-inset-bottom))!important;}
+.modal{align-self:flex-start!important;margin:0 auto!important;max-height:calc(var(--visible-height, 100dvh) - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom))!important;overscroll-behavior:contain!important;scroll-behavior:auto!important;}
+.modal-head{position:sticky;top:0;z-index:4;background:#111d31;}
+
+
+/* Review 3.0.5: rate directly from the front of the flashcard. */
+.rating-prompt{margin-top:24px;padding-top:14px;border-top:1px solid #344b68;color:#9eb2cd;font-size:10px;font-weight:600;text-align:center}
+.flashcard .rating-actions{margin-top:10px}
+.flashcard .rating-actions .rating-btn{min-height:67px;touch-action:manipulation}
+.flashcard .rating-actions .rating-btn:active{transform:scale(.97)}
+@media(max-width:360px){.rating-actions.four{gap:5px}.rating-actions.four .rating-btn{padding:9px 1px}.rating-actions.four .rating-btn small{font-size:7px}}

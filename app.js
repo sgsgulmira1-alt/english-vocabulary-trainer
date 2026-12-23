@@ -3,11 +3,11 @@ const SEED_DEFINITIONS = {"Come up with something": "To think of or produce an i
 const KEY="evt_phrases_v1", DAY=86400000, REVIEW_LOG_KEY="ec_review_log_v3";
 const EXTRA=[{"phrase": "Get carried away", "meaning": "Увлечься; потерять чувство меры или контроль из-за сильного волнения", "definition": "To become so excited or involved in something that you lose control or forget to be careful.", "example": "The cats got carried away and started fighting.", "category": "Phrasal verb"}, {"phrase": "Break up", "meaning": "Разнять дерущихся; прекратить ссору или драку", "definition": "To stop a fight or argument, or to separate people who are fighting.", "example": "I had to break them up before anyone got hurt.", "category": "Phrasal verb"}, {"phrase": "Pull apart", "meaning": "Разнять; физически раздвинуть или разделить", "definition": "To physically separate people or things by pulling them away from each other.", "example": "I had to pull the two cats apart.", "category": "Phrasal verb"}, {"phrase": "Separate", "meaning": "Разделять; разнимать; держать отдельно", "definition": "To move people or things apart or keep them apart.", "example": "I separated the cats before the fight got worse.", "category": "Vocabulary"}, {"phrase": "Separation", "meaning": "Разделение; разлука; разъединение", "definition": "The act or state of moving apart or being kept apart.", "example": "A little separation helped them calm down.", "category": "Vocabulary"}, {"phrase": "Proceed with something", "meaning": "Продолжить; приступить к выполнению чего-либо (более формально)", "definition": "To continue with an action or plan.", "example": "We can proceed with the file generation once the source is ready.", "category": "Business English"}, {"phrase": "Go ahead with something", "meaning": "Продолжить; дать делу ход; приступить (более разговорный вариант)", "definition": "To begin or continue with a plan or action, often after deciding it is okay to do so.", "example": "We can go ahead with the updated ZIP once everything is tested.", "category": "Phrase"}];
 let phrases=loadData(), activeFilter="All", currentQueue=[],currentIndex=0,editingId=null;
-function normalize(p,i=0){return {id:p.id??Date.now()+i,phrase:p.phrase||"",meaning:p.meaning||"",definition:p.definition||"",example:p.example||"",ownSentence:p.ownSentence||"",category:p.category||"Phrase",level:Number(p.level)||0,due:Number(p.due)||Date.now(),reviews:Number(p.reviews)||0,known:!!p.known,createdAt:Number(p.createdAt)||0,intervalDays:Number(p.intervalDays)||0,easeFactor:Number(p.easeFactor)||2.5}}
+function normalize(p,i=0){return {id:p.id??Date.now()+i,phrase:p.phrase||"",meaning:p.meaning||"",definition:p.definition||"",example:p.example||"",ownSentence:p.ownSentence||"",category:p.category||"Phrase",level:Number(p.level)||0,due:Number(p.due)||Date.now(),reviews:Number(p.reviews)||0,known:!!p.known,createdAt:Number(p.createdAt)||0,intervalDays:Number(p.intervalDays)||0,easeFactor:Number(p.easeFactor)||2.5,memoryList:!!p.memoryList}}
 function loadData(){try{let a=JSON.parse(localStorage.getItem(KEY)||"null");if(Array.isArray(a)&&a.length){let list=a.map(p=>normalize({...p,definition:p.definition||SEED_DEFINITIONS[p.phrase]||""}));EXTRA.forEach((x,i)=>{if(!list.some(p=>p.phrase.toLowerCase()===x.phrase.toLowerCase()))list.push(normalize({...x,id:Date.now()+i,due:Date.now(),level:0,reviews:0,known:false},i))});return list}}catch(e){}let base=SEED.map(p=>normalize({...p,definition:p.definition||SEED_DEFINITIONS[p.phrase]||""}));EXTRA.forEach((x,i)=>base.push(normalize({...x,id:Date.now()+i,level:0,due:Date.now(),reviews:0,known:false},i)));return base}
 function save(){localStorage.setItem(KEY,JSON.stringify(phrases));renderAll()}
 function esc(s=""){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-function dueItems(){return phrases.filter(p=>(p.due||0)<=Date.now())}
+function dueItems(){return phrases.filter(p=>p.memoryList||(p.due||0)<=Date.now())}
 function mastered(){return phrases.filter(p=>p.known).length}
 function localDay(ts=Date.now()){const d=new Date(ts);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`}
 function reviewLog(){try{return JSON.parse(localStorage.getItem(REVIEW_LOG_KEY)||"[]")}catch(e){return []}}
@@ -23,21 +23,21 @@ function setFilter(f){activeFilter=f;document.querySelectorAll(".filter").forEac
 function renderBank(){let q=(document.getElementById("searchInput")?.value||"").toLowerCase();let a=phrases.filter(p=>(activeFilter==="All"||p.category===activeFilter)&&[p.phrase,p.meaning,p.definition,p.example,p.ownSentence,p.category].join(" ").toLowerCase().includes(q));document.getElementById("bankCount").textContent=`${a.length} phrase${a.length===1?"":"s"}`;document.getElementById("phraseList").innerHTML=a.map(p=>`<button class="phrase-item" data-id="${p.id}"><span class="phrase-initial">${esc(p.phrase.charAt(0).toUpperCase())}</span><span class="phrase-info"><strong>${esc(p.phrase)}</strong><span>${esc(p.category)} · ${p.known?"Known":"Learning"}</span></span><span class="item-arrow">›</span></button>`).join("")||`<div class="empty-state"><h2>No phrases found</h2><p>Try another search or add a new expression.</p></div>`;document.querySelectorAll(".phrase-item").forEach(b=>b.onclick=()=>editPhrase(Number(b.dataset.id)))}
 document.getElementById("searchInput").addEventListener("input",renderBank);document.getElementById("filters").addEventListener("click",e=>{let b=e.target.closest("[data-filter]");if(b)setFilter(b.dataset.filter)});
 function startReview(){let goal=Number(localStorage.getItem("ec_goal")||10);currentQueue=dueItems().sort((a,b)=>(a.due||0)-(b.due||0)).slice(0,goal||undefined);currentIndex=0;document.getElementById("reviewEmpty").classList.toggle("hidden",!!currentQueue.length);document.getElementById("reviewArea").classList.toggle("hidden",!currentQueue.length);if(currentQueue.length)showCard();updateReviewProgress()}
-function showCard(){let p=currentQueue[currentIndex];if(!p)return;document.getElementById("reviewCategory").textContent=p.category.toUpperCase();document.getElementById("cardCounter").textContent=String(currentIndex+1).padStart(2,"0");document.getElementById("reviewPhrase").textContent=p.phrase;document.getElementById("reviewMeaning").textContent=p.meaning;document.getElementById("reviewDefinition").textContent=p.definition||"";document.getElementById("reviewExample").textContent=p.example||"Try making your own sentence.";document.getElementById("cardAnswer").classList.add("hidden");document.getElementById("revealBtn").classList.remove("hidden");document.getElementById("ratingActions").classList.add("hidden")}
+function showCard(){let p=currentQueue[currentIndex];if(!p)return;document.getElementById("reviewCategory").textContent=p.category.toUpperCase();document.getElementById("cardCounter").textContent=String(currentIndex+1).padStart(2,"0");document.getElementById("reviewPhrase").textContent=p.phrase;document.getElementById("reviewMeaning").textContent=p.meaning;document.getElementById("reviewDefinition").textContent=p.definition||"";document.getElementById("reviewExample").textContent=p.example||"Try making your own sentence.";document.getElementById("cardAnswer").classList.add("hidden");document.getElementById("revealBtn").classList.remove("hidden");}
 function updateReviewProgress(){let n=currentQueue.length,d=Math.min(currentIndex,n);document.getElementById("reviewPosition").textContent=`${d} / ${n}`;document.getElementById("reviewPercent").textContent=`${n?Math.round(d/n*100):100}% complete`;document.getElementById("reviewBar").style.width=`${n?d/n*100:100}%`}
-document.getElementById("revealBtn").onclick=()=>{document.getElementById("cardAnswer").classList.remove("hidden");document.getElementById("revealBtn").classList.add("hidden");document.getElementById("ratingActions").classList.remove("hidden")};
+document.getElementById("revealBtn").onclick=()=>{document.getElementById("cardAnswer").classList.remove("hidden");document.getElementById("revealBtn").classList.add("hidden");};
 function rate(rating){let p=currentQueue[currentIndex];if(!p)return;const now=Date.now();p.reviews++;p.easeFactor=p.easeFactor||2.5;let previous=p.intervalDays||0;
-  if(rating==="again"){p.level=0;p.known=false;p.intervalDays=0;p.due=now+10*60*1000;p.easeFactor=Math.max(1.3,p.easeFactor-0.2)}
-  else if(rating==="hard"){p.level=Math.max(1,p.level);p.known=false;p.intervalDays=Math.max(1,Math.round((previous||1)*1.2));p.easeFactor=Math.max(1.3,p.easeFactor-0.15);p.due=now+p.intervalDays*DAY}
-  else if(rating==="good"){p.level=Math.min((p.level||0)+1,8);p.intervalDays=previous===0?1:previous===1?3:Math.max(1,Math.round(previous*p.easeFactor));p.known=p.level>=3;p.due=now+p.intervalDays*DAY}
-  else if(rating==="easy"){p.level=Math.min((p.level||0)+1,8);p.easeFactor=Math.min(3.2,p.easeFactor+0.15);p.intervalDays=previous===0?4:Math.max(2,Math.round(previous*p.easeFactor*1.5));p.known=p.level>=2;p.due=now+p.intervalDays*DAY}
+  if(rating==="again"){p.level=0;p.known=false;p.intervalDays=0;p.memoryList=true;p.due=now;p.easeFactor=Math.max(1.3,p.easeFactor-0.2)}
+  else if(rating==="hard"){p.memoryList=false;p.level=Math.max(1,p.level);p.known=false;p.intervalDays=Math.max(1,Math.round((previous||1)*1.2));p.easeFactor=Math.max(1.3,p.easeFactor-0.15);p.due=now+p.intervalDays*DAY}
+  else if(rating==="good"){p.memoryList=false;p.level=Math.min((p.level||0)+1,8);p.intervalDays=previous===0?1:previous===1?3:Math.max(1,Math.round(previous*p.easeFactor));p.known=p.level>=3;p.due=now+p.intervalDays*DAY}
+  else if(rating==="easy"){p.memoryList=false;p.level=Math.min((p.level||0)+1,8);p.easeFactor=Math.min(3.2,p.easeFactor+0.15);p.intervalDays=previous===0?4:Math.max(2,Math.round(previous*p.easeFactor*1.5));p.known=p.level>=2;p.due=now+p.intervalDays*DAY}
   recordReview(rating);save();currentIndex++;if(currentIndex>=currentQueue.length){document.getElementById("reviewArea").classList.add("hidden");document.getElementById("reviewEmpty").classList.remove("hidden");document.getElementById("reviewEmpty").querySelector("h2").textContent="Review session complete!";document.getElementById("reviewEmpty").querySelector("p").textContent="Great work. Your next review is scheduled."}else showCard();updateReviewProgress()}
 document.querySelectorAll("[data-rating]").forEach(b=>b.onclick=()=>rate(b.dataset.rating));document.getElementById("speakExample").onclick=()=>{let t=document.getElementById("reviewExample").textContent;if("speechSynthesis"in window){let u=new SpeechSynthesisUtterance(t);u.lang="en-US";speechSynthesis.speak(u)}};
 function dictionarySlug(value){return String(value||"").trim().toLowerCase().replace(/[’']/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")}
 function updateDictionaryLinks(){const phrase=document.getElementById("phraseField").value.trim(),slug=dictionarySlug(phrase),q=encodeURIComponent(phrase+" English meaning definition");document.getElementById("cambridgeLink").href="https://dictionary.cambridge.org/dictionary/english/"+(slug?encodeURIComponent(slug):"");document.getElementById("oxfordLink").href="https://www.oxfordlearnersdictionaries.com/definition/english/"+(slug?encodeURIComponent(slug):"");document.getElementById("googleLink").href="https://www.google.com/search?q="+q}
 async function fetchEnglishDefinition(force=false){const phrase=document.getElementById("phraseField").value.trim(),field=document.getElementById("definitionField"),status=document.getElementById("definitionStatus"),btn=document.getElementById("getDefinitionBtn");if(!phrase){status.textContent="Enter an English word first.";return}if(field.value.trim()&&!force){status.textContent="Definition already entered. Use Get Definition to replace it.";return}if(phrase.split(/\\s+/).length>1){status.textContent="This free dictionary mainly supports single words. Try Google for this expression.";return}btn.disabled=true;status.textContent="Looking up definition…";try{const response=await fetch("https://api.dictionaryapi.dev/api/v2/entries/en/"+encodeURIComponent(phrase),{headers:{Accept:"application/json"}});if(!response.ok)throw new Error(response.status===404?"No definition found for this word.":"Dictionary service unavailable.");const data=await response.json(),defs=[];(data||[]).forEach(entry=>(entry.meanings||[]).forEach(meaning=>(meaning.definitions||[]).forEach(d=>{if(d.definition&&!defs.includes(d.definition))defs.push(d.definition)})));if(!defs.length)throw new Error("No definition found.");field.value=defs[0];field.dispatchEvent(new Event("input",{bubbles:true}));status.textContent="Definition added · Free Dictionary API";}catch(err){status.textContent=(err.message||"Lookup failed.")+" You can search Google instead.";}finally{btn.disabled=false}}
 
-let modal=document.getElementById("phraseModal");function openModal(p=null){editingId=p?.id||null;document.getElementById("modalTitle").textContent=p?"Edit phrase":"Add a phrase";["phrase","meaning","definition","example","category"].forEach(k=>{let id={phrase:"phraseField",meaning:"meaningField",definition:"definitionField",example:"exampleField",category:"categoryField"}[k];document.getElementById(id).value=p?.[k]|| (k==="category"?"Phrasal verb":"")});updateDictionaryLinks();modal.classList.remove("hidden")}
+let modal=document.getElementById("phraseModal");function openModal(p=null){editingId=p?.id||null;document.getElementById("modalTitle").textContent=p?"Edit phrase":"Add a phrase";["phrase","meaning","definition","example","category"].forEach(k=>{let id={phrase:"phraseField",meaning:"meaningField",definition:"definitionField",example:"exampleField",category:"categoryField"}[k];document.getElementById(id).value=p?.[k]|| (k==="category"?"Phrasal verb":"")});updateDictionaryLinks();modal.classList.remove("hidden");requestAnimationFrame(()=>{modal.scrollTop=0;modal.querySelector(".modal").scrollTop=0;syncVisibleViewport()})}
 document.getElementById("phraseField").addEventListener("input",updateDictionaryLinks);
 document.getElementById("getDefinitionBtn").addEventListener("click",()=>fetchEnglishDefinition(true));
 document.getElementById("phraseField").addEventListener("blur",()=>{if(!document.getElementById("definitionField").value.trim())fetchEnglishDefinition(false)});
@@ -59,31 +59,32 @@ document.getElementById("exportCsv").onclick=()=>{let cols=["phrase","meaning","
 document.getElementById("dailyGoal").value=localStorage.getItem("ec_goal")||"10";document.getElementById("dailyGoal").onchange=e=>{localStorage.setItem("ec_goal",e.target.value);updateGoalLabel();toast("Daily goal saved.")};
 document.getElementById("openDictionary").onclick=()=>window.open("https://dictionary.cambridge.org/","_blank","noopener");document.getElementById("openTranslator").onclick=()=>window.open("https://translate.google.com/","_blank","noopener");
 
-// Robust voice input for all phrase fields.
-// Web Speech API is browser-dependent; collect every final segment and never
-// append interim hypotheses, which would otherwise duplicate or overwrite text.
+// Resilient voice input for iOS Safari/PWA and desktop browsers.
+// Some engines end a recognition instance after each pause; keep the user-started
+// session alive and create a fresh instance until the user taps the mic again.
 function startDictation(targetId, lang, button, hint=null){
   const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
   const target=document.getElementById(targetId);
   if(!target)return;
   if(!SpeechRecognition){
-    if(hint)hint.textContent="Speech recognition is not supported in this browser. Try the keyboard microphone.";
-    toast("Direct voice recognition isn't supported here. Try your keyboard microphone.");
+    if(hint)hint.textContent="Speech recognition isn't supported in this browser. Try the keyboard microphone.";
+    toast("Voice recognition isn't supported here. Try your keyboard microphone.");
     return;
   }
-  if(button.dataset.listening==="true"){
-    button._recognition?.stop();
+  const active=button._voiceSession;
+  if(active){
+    active.stopRequested=true;
+    active.recognition?.stop();
+    if(hint)hint.textContent=lang==="ru-RU"?"Останавливаю запись…":"Stopping voice input…";
     return;
   }
-  const rec=new SpeechRecognition();
-  rec.lang=lang;
-  rec.continuous=true;
-  rec.interimResults=true;
-  rec.maxAlternatives=3;
-  button._recognition=rec;
-  let appendedAny=false;
-  let finalTranscript="";
-  let lastInterim="";
+  const session={stopRequested:false,recognition:null,restarts:0,failed:false,baseValue:target.value||"",restartTimer:null};
+  button._voiceSession=session;
+  const setListening=(on)=>{
+    button.dataset.listening=on?"true":"false";
+    button.classList.toggle("listening",on);
+    button.setAttribute("aria-pressed",on?"true":"false");
+  };
   const appendText=(value)=>{
     const addition=(value||"").trim();
     if(!addition)return;
@@ -91,62 +92,74 @@ function startDictation(targetId, lang, button, hint=null){
     const separator=current.trim()&&!/\s$/.test(current)?" ":"";
     target.value=current+separator+addition;
     target.dispatchEvent(new Event("input",{bubbles:true}));
-    appendedAny=true;
   };
-  rec.onstart=()=>{
-    button.dataset.listening="true";
-    button.classList.add("listening");
-    button.setAttribute("aria-pressed","true");
-    if(hint)hint.textContent=lang==="ru-RU"?"Слушаю… Говорите фразу или предложение.":"Listening… Speak naturally; full sentences are supported.";
+  const finish=(message)=>{
+    if(button._voiceSession!==session)return;
+    session.stopRequested=true;
+    clearTimeout(session.restartTimer);
+    button._voiceSession=null;
+    setListening(false);
+    if(hint&&message)hint.textContent=message;
   };
-  rec.onresult=(event)=>{
-    let interim="";
-    for(let i=event.resultIndex;i<event.results.length;i++){
-      const result=event.results[i];
-      const textValue=result?.[0]?.transcript||"";
-      if(result.isFinal){
-        const clean=textValue.trim();
-        if(clean){appendText(clean);finalTranscript+=(finalTranscript?" ":"")+clean;}
-      }else{
-        interim+=textValue;
-      }
+  const startInstance=()=>{
+    if(button._voiceSession!==session||session.stopRequested)return;
+    let rec;
+    try{
+      rec=new SpeechRecognition();
+      session.recognition=rec;
+      rec.lang=lang;
+      rec.continuous=true;
+      rec.interimResults=true;
+      rec.maxAlternatives=3;
+      rec.onstart=()=>{
+        session.restarts=0;
+        setListening(true);
+        if(hint)hint.textContent=lang==="ru-RU"?"Слушаю… Говорите. Паузы допустимы. Нажмите микрофон, чтобы закончить.":"Listening… Speak naturally. Pauses are okay. Tap the mic to finish.";
+      };
+      rec.onresult=(event)=>{
+        let interim="";
+        for(let i=event.resultIndex;i<event.results.length;i++){
+          const result=event.results[i];
+          const transcript=result?.[0]?.transcript||"";
+          if(result.isFinal)appendText(transcript);
+          else interim+=transcript;
+        }
+        if(hint&&interim.trim())hint.textContent=(lang==="ru-RU"?"Распознаю: ":"Recognizing: ")+interim.trim();
+      };
+      rec.onerror=(event)=>{
+        const fatal=["not-allowed","service-not-allowed","audio-capture","language-not-supported"].includes(event.error);
+        const messages={
+          "not-allowed":"Разреши доступ к микрофону в настройках браузера.",
+          "service-not-allowed":"Сервис распознавания недоступен. Проверь разрешения браузера.",
+          "no-speech":"Пока не слышу речь. Продолжай говорить или нажми микрофон ещё раз.",
+          "audio-capture":"Не удалось подключить микрофон.",
+          "network":"Нет соединения с сервисом распознавания. Проверь интернет.",
+          "language-not-supported":"Этот браузер не поддерживает выбранный язык."
+        };
+        if(hint)hint.textContent=messages[event.error]||("Voice input error: "+event.error);
+        if(fatal){session.failed=true;finish(messages[event.error]);}
+        else if(event.error==="network")session.restarts++;
+      };
+      rec.onend=()=>{
+        if(button._voiceSession!==session||session.stopRequested)return;
+        // iOS frequently closes a recognition instance after a short pause.
+        // Restart it without requiring another tap; keep the same field/session.
+        session.restarts++;
+        if(session.restarts>8){finish(lang==="ru-RU"?"Распознавание остановилось. Нажми микрофон, чтобы попробовать снова.":"Recognition paused. Tap the microphone to try again.");return;}
+        if(hint&&target.value!==session.baseValue)hint.textContent=lang==="ru-RU"?"Текст добавлен. Продолжаю слушать…":"Text added. Still listening…";
+        session.restartTimer=setTimeout(()=>{
+          if(button._voiceSession===session&&!session.stopRequested)startInstance();
+        },350);
+      };
+      rec.start();
+    }catch(error){
+      if(session.restarts<2){session.restarts++;session.restartTimer=setTimeout(startInstance,500);}
+      else finish("Не удалось запустить распознавание. Нажми микрофон и попробуй ещё раз.");
     }
-    lastInterim=interim.trim();
-    if(hint){
-      if(lastInterim)hint.textContent=(lang==="ru-RU"?"Распознаю: ":"Recognizing: ")+lastInterim;
-      else if(appendedAny)hint.textContent=lang==="ru-RU"?"Текст добавлен. Можно продолжить говорить или нажать микрофон для завершения.":"Text added. Keep speaking or tap the microphone to finish.";
-    }
   };
-  rec.onerror=(event)=>{
-    const messages={
-      "not-allowed":"Microphone access is blocked. Allow microphone access in your browser settings.",
-      "service-not-allowed":"Speech recognition service is unavailable. Check browser permissions.",
-      "no-speech":"No speech detected. Try speaking a little closer to the microphone.",
-      "audio-capture":"No microphone was found. Check your device microphone.",
-      "network":"Speech recognition service connection failed. Check your internet connection.",
-      "language-not-supported":"This browser does not support the selected recognition language."
-    };
-    const msg=messages[event.error]||("Voice input error: "+event.error+". Please try again.");
-    if(hint)hint.textContent=msg;
-    if(event.error!=="no-speech")toast(msg);
-  };
-  rec.onend=()=>{
-    button.dataset.listening="false";
-    button.classList.remove("listening");
-    button.setAttribute("aria-pressed","false");
-    if(hint){
-      if(appendedAny)hint.textContent=lang==="ru-RU"?"Голосовой ввод завершён. Проверьте текст перед сохранением.":"Voice input finished. Review the text before saving.";
-      else if(!hint.textContent.includes("blocked")&&!hint.textContent.includes("error")&&!hint.textContent.includes("No speech"))hint.textContent=lang==="ru-RU"?"Речь не распознана. Попробуйте ещё раз.":"No speech was captured. Please try again.";
-    }
-    button._recognition=null;
-  };
-  try{rec.start();}
-  catch(error){
-    button.dataset.listening="false";
-    button.classList.remove("listening");
-    if(hint)hint.textContent="Couldn't start voice input. Wait a moment and try again.";
-    toast("Couldn't start voice input. Please try again.");
-  }
+  setListening(true);
+  if(hint)hint.textContent=lang==="ru-RU"?"Подключаю микрофон…":"Starting microphone…";
+  startInstance();
 }
 const phraseVoiceHint=document.getElementById("voiceHint");
 document.getElementById("voiceAdd").addEventListener("click",()=>startDictation("phraseField","en-US",document.getElementById("voiceAdd"),phraseVoiceHint));
@@ -161,7 +174,9 @@ function syncVisibleViewport(){if(window.visualViewport){document.documentElemen
 if(window.visualViewport){window.visualViewport.addEventListener("resize",syncVisibleViewport);window.visualViewport.addEventListener("scroll",syncVisibleViewport);}
 syncVisibleViewport();
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!modal.classList.contains("hidden"))closeModal()});
-modal.addEventListener("focusin",e=>{if(e.target.matches("input,textarea,select")){setTimeout(()=>e.target.scrollIntoView({block:"nearest",behavior:"smooth"}),250)}});
+// Do not call scrollIntoView on focus: iOS visualViewport + smooth scrolling made
+// the editor jump vertically. The modal itself is the only scroll container.
+modal.addEventListener("focusin",e=>{if(e.target.matches("input,textarea,select"))syncVisibleViewport()});
 
 renderAll();if("serviceWorker"in navigator&&location.protocol.startsWith("http"))window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
 
