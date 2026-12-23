@@ -1,4 +1,4 @@
-# English Coach 3.0.13
+# English Coach 3.0.14
 
 A personal vocabulary and speaking practice PWA with a Modern Dark interface.
 
@@ -63,3 +63,12 @@ Version 3.0.6: Review ratings (Again, Hard, Good, Easy) are visible immediately 
 - iPhone recognition is allowed to finish naturally after the spoken phrase; the app does not call `stop()` or `abort()` between iOS sessions. Pause after speaking before moving to another field.
 - Desktop and non-iOS recognition behavior is unchanged.
 - Phrase storage (`evt_phrases_v1`), review data, app icons, and existing phrase records are preserved.
+
+
+## Version 3.0.14 — iPhone voice-session recovery
+- The iPhone speech-service warm-up now runs at zero volume, so it should no longer speak a prompt aloud.
+- Tapping the active microphone stops the current iPhone dictation session and resets the control.
+- Switching voice fields releases the previous session before starting the next one.
+- Closing the phrase editor explicitly releases an active iPhone recognition session, preventing it from blocking the next card.
+- Added recovery timeouts for sessions that fail to finish or return callbacks.
+- Existing phrase storage (`evt_phrases_v1`), review data, app icons, and duplicate detection are preserved.
