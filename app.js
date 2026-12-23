@@ -98,8 +98,114 @@ function stopVoiceSession(message="Запись остановлена."){
     }
   });
 }
+function isIOSWebKit(){
+  return /iPhone|iPad|iPod/i.test(navigator.userAgent)||
+    (navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+}
+// iOS WebKit currently has a platform bug: after the first SpeechRecognition
+// session, later sessions can start but receive no audio/results. The tested
+// workaround is a short speechSynthesis utterance before EACH session, then
+// start recognition from that utterance's onend; use one-shot recognition and
+// let it finish naturally (never stop()/abort() it on iOS).
+function startIOSDictation(targetId,lang,button,hint,SpeechRecognition){
+  const target=document.getElementById(targetId);
+  if(!target)return;
+  if(activeVoiceSession){
+    if(hint)hint.textContent="Сначала закончи текущую запись и сделай паузу — она завершится автоматически.";
+    return;
+  }
+  const session={target,button,hint,lang,stopRequested:false,recognition:null,baseValue:target.value||"",interimText:"",finalText:"",gotResult:false,warmup:null};
+  activeVoiceSession=session;
+  const status=message=>{if(hint)hint.textContent=message};
+  const setValue=()=>{
+    const parts=[session.baseValue,session.finalText,session.interimText].map(x=>(x||"").trim()).filter(Boolean);
+    target.value=parts.join(" ");
+    target.dispatchEvent(new Event("input",{bubbles:true}));
+  };
+  const finish=message=>{
+    if(activeVoiceSession!==session)return;
+    activeVoiceSession=null;
+    setVoiceButton(button,false);
+    status(message);
+  };
+  setVoiceButton(button,true);
+  status(lang==="ru-RU"?"ГОТОВЛЮ МИКРОФОН…":"PREPARING MICROPHONE…");
+  if(!("speechSynthesis" in window)){
+    finish("На этом iPhone недоступен системный голосовой сервис. Используй микрофон клавиатуры.");
+    return;
+  }
+  try{
+    window.speechSynthesis.cancel();
+    const warmup=new SpeechSynthesisUtterance(lang==="ru-RU"?"Готово.":"Ready.");
+    warmup.lang=lang;
+    warmup.rate=1;
+    warmup.volume=0.08;
+    session.warmup=warmup;
+    warmup.onerror=()=>{
+      if(activeVoiceSession===session)finish("Не удалось подготовить голосовой сервис. Попробуй микрофон клавиатуры.");
+    };
+    warmup.onend=()=>{
+      if(activeVoiceSession!==session)return;
+      let rec;
+      try{
+        rec=new SpeechRecognition();session.recognition=rec;
+        rec.lang=lang;rec.continuous=false;rec.interimResults=true;rec.maxAlternatives=1;
+        rec.onstart=()=>{if(activeVoiceSession===session)status(lang==="ru-RU"?"СЛУШАЮ — говори по-русски, затем сделай паузу…":"LISTENING — speak, then pause…")};
+        rec.onresult=event=>{
+          if(activeVoiceSession!==session)return;
+          let interim="";
+          for(let i=event.resultIndex;i<event.results.length;i++){
+            const result=event.results[i];
+            const transcript=result?.[0]?.transcript||"";
+            if(result.isFinal)session.finalText=[session.finalText,transcript].filter(Boolean).join(" ");
+            else interim=[interim,transcript].filter(Boolean).join(" ");
+          }
+          session.interimText=interim;
+          session.gotResult=!!(session.finalText||interim);
+          setValue();
+          if(session.finalText)status(lang==="ru-RU"?"РАСПОЗНАНО — дождись автоматического завершения записи.":"RECOGNIZED — wait for recording to finish automatically.");
+          else if(interim)status((lang==="ru-RU"?"РАСПОЗНАЮ: ":"RECOGNIZING: ")+interim);
+        };
+        rec.onerror=event=>{
+          if(activeVoiceSession!==session)return;
+          const messages={
+            "not-allowed":"ОШИБКА: Safari не получил доступ к микрофону. Проверь разрешения сайта.",
+            "service-not-allowed":"ОШИБКА: сервис распознавания речи недоступен.",
+            "no-speech":"РЕЧЬ НЕ ОБНАРУЖЕНА. Нажми микрофон и говори сразу после сигнала.",
+            "audio-capture":"ОШИБКА: не удалось подключить микрофон.",
+            "network":"ОШИБКА СЕТИ: Safari не смог связаться с сервисом распознавания.",
+            "language-not-supported":"ОШИБКА: выбранный язык не поддерживается."
+          };
+          finish(messages[event.error]||("ОШИБКА РАСПОЗНАВАНИЯ: "+event.error));
+        };
+        rec.onend=()=>{
+          if(activeVoiceSession!==session)return;
+          if(session.interimText.trim()){
+            session.finalText=[session.finalText,session.interimText].filter(Boolean).join(" ");
+            session.interimText="";setValue();
+          }
+          finish(session.gotResult
+            ?(lang==="ru-RU"?"ГОТОВО — текст добавлен.":"DONE — text added.")
+            :(lang==="ru-RU"?"ТЕКСТ НЕ РАСПОЗНАН. Нажми микрофон и попробуй ещё раз.":"NO TEXT RECOGNIZED. Tap the mic and try again."));
+        };
+        // Important: no stop()/abort() and no automatic restart on iOS.
+        rec.start();
+      }catch(error){
+        finish("ОШИБКА: не удалось запустить распознавание. Попробуй микрофон клавиатуры.");
+      }
+    };
+    window.speechSynthesis.speak(warmup);
+  }catch(error){
+    finish("ОШИБКА: не удалось подготовить микрофон. Используй микрофон клавиатуры.");
+  }
+}
 function startDictation(targetId,lang,button,hint=null){
   const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(isIOSWebKit()){
+    if(!SpeechRecognition){if(hint)hint.textContent="Распознавание речи не поддерживается. Используй микрофон клавиатуры.";return;}
+    startIOSDictation(targetId,lang,button,hint,SpeechRecognition);
+    return;
+  }
   const target=document.getElementById(targetId);
   if(!target)return;
   if(!SpeechRecognition){
@@ -215,7 +321,7 @@ document.querySelectorAll(".field-voice").forEach(btn=>{
   btn.addEventListener("click",()=>startDictation(btn.dataset.voiceTarget,btn.dataset.voiceLang,btn,status));
 });
 // Always release the shared recognizer when the phrase editor is dismissed.
-function stopVoiceWhenModalCloses(){if(activeVoiceSession)stopVoiceSession("Запись остановлена: окно закрыто.");}
+function stopVoiceWhenModalCloses(){if(activeVoiceSession&&!isIOSWebKit())stopVoiceSession("Запись остановлена: окно закрыто.");else if(activeVoiceSession&&isIOSWebKit()&&activeVoiceSession.hint)activeVoiceSession.hint.textContent="Запись завершится автоматически после паузы.";}
 const modalBackdrop=document.getElementById("phraseModal");
 new MutationObserver(()=>{if(modalBackdrop.classList.contains("hidden"))stopVoiceWhenModalCloses();}).observe(modalBackdrop,{attributes:true,attributeFilter:["class"]});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!modal.classList.contains("hidden"))closeModal()});

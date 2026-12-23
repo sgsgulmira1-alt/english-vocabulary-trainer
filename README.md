@@ -1,4 +1,4 @@
-# English Coach 3.0.2
+# English Coach 3.0.13
 
 A personal vocabulary and speaking practice PWA with a Modern Dark interface.
 
@@ -55,3 +55,11 @@ Version 3.0.6: Review ratings (Again, Hard, Good, Easy) are visible immediately 
 - Reduced silent no-result restart loops and made the final no-result state explicit in the field status.
 - Updated the visible app version and Service Worker cache key.
 - Existing phrase storage, review data, and app icons are unchanged.
+
+
+## Version 3.0.13 — iPhone multi-field dictation workaround
+- Added an iOS-specific workaround for a WebKit SpeechRecognition regression where the first dictation session works but later sessions may start without receiving speech.
+- Before each iPhone dictation session, the app plays a very quiet short speech-synthesis cue and starts one-shot recognition immediately after the cue ends.
+- iPhone recognition is allowed to finish naturally after the spoken phrase; the app does not call `stop()` or `abort()` between iOS sessions. Pause after speaking before moving to another field.
+- Desktop and non-iOS recognition behavior is unchanged.
+- Phrase storage (`evt_phrases_v1`), review data, app icons, and existing phrase records are preserved.
