@@ -92,3 +92,28 @@ html{height:100%;-webkit-text-size-adjust:100%;}body{min-height:100%;min-height:
 
 /* 3.0.17: phrase editor must layer above the sticky app header. */
 .modal-backdrop{z-index:40!important;}
+
+/* 3.0.18: position the editor against the live iPhone keyboard viewport. */
+#phraseModal.keyboard-open{
+  position:fixed!important;
+  top:var(--viewport-top,0px)!important;
+  left:0!important;right:0!important;bottom:auto!important;
+  height:var(--visible-height,100dvh)!important;
+  min-height:0!important;
+  display:flex!important;
+  align-items:flex-end!important;
+  justify-content:center!important;
+  overflow:hidden!important;
+  padding:6px 10px 6px!important;
+}
+#phraseModal.keyboard-open .modal{
+  align-self:flex-end!important;
+  margin:0 auto!important;
+  max-height:calc(var(--visible-height,100dvh) - 12px)!important;
+  min-height:0!important;
+  flex:0 1 auto!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  -webkit-overflow-scrolling:touch!important;
+  scroll-behavior:auto!important;
+}

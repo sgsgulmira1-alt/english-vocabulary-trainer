@@ -38,14 +38,20 @@ function updateDictionaryLinks(){const phrase=document.getElementById("phraseFie
 async function fetchEnglishDefinition(force=false){const phrase=document.getElementById("phraseField").value.trim(),field=document.getElementById("definitionField"),status=document.getElementById("definitionStatus"),btn=document.getElementById("getDefinitionBtn");if(!phrase){status.textContent="Enter an English word first.";return}if(field.value.trim()&&!force){status.textContent="Definition already entered. Use Get Definition to replace it.";return}if(phrase.split(/\\s+/).length>1){status.textContent="This free dictionary mainly supports single words. Try Google for this expression.";return}btn.disabled=true;status.textContent="Looking up definition…";try{const response=await fetch("https://api.dictionaryapi.dev/api/v2/entries/en/"+encodeURIComponent(phrase),{headers:{Accept:"application/json"}});if(!response.ok)throw new Error(response.status===404?"No definition found for this word.":"Dictionary service unavailable.");const data=await response.json(),defs=[];(data||[]).forEach(entry=>(entry.meanings||[]).forEach(meaning=>(meaning.definitions||[]).forEach(d=>{if(d.definition&&!defs.includes(d.definition))defs.push(d.definition)})));if(!defs.length)throw new Error("No definition found.");field.value=defs[0];field.dispatchEvent(new Event("input",{bubbles:true}));status.textContent="Definition added · Free Dictionary API";}catch(err){status.textContent=(err.message||"Lookup failed.")+" You can search Google instead.";}finally{btn.disabled=false}}
 
 function syncVisibleViewport(){
-  const height=window.visualViewport?.height||window.innerHeight;
+  const vv=window.visualViewport;
+  const height=vv?.height||window.innerHeight;
+  const top=vv?.offsetTop||0;
   document.documentElement.style.setProperty("--visible-height",`${Math.round(height)}px`);
+  document.documentElement.style.setProperty("--viewport-top",`${Math.round(top)}px`);
+  const keyboardOpen=!!vv && (window.innerHeight-height)>120;
+  document.getElementById("phraseModal")?.classList.toggle("keyboard-open",keyboardOpen);
 }
 if(window.visualViewport){
   window.visualViewport.addEventListener("resize",syncVisibleViewport);
   window.visualViewport.addEventListener("scroll",syncVisibleViewport);
 }
 window.addEventListener("resize",syncVisibleViewport);
+
 let modal=document.getElementById("phraseModal");function openModal(p=null){editingId=p?.id||null;document.getElementById("modalTitle").textContent=p?"Edit phrase":"Add a phrase";["phrase","meaning","definition","example","category"].forEach(k=>{let id={phrase:"phraseField",meaning:"meaningField",definition:"definitionField",example:"exampleField",category:"categoryField"}[k];document.getElementById(id).value=p?.[k]|| (k==="category"?"Phrasal verb":"")});updateDictionaryLinks();modal.classList.remove("hidden");requestAnimationFrame(()=>{modal.scrollTop=0;modal.querySelector(".modal").scrollTop=0;syncVisibleViewport()})}
 document.getElementById("phraseField").addEventListener("input",updateDictionaryLinks);
 document.getElementById("getDefinitionBtn").addEventListener("click",()=>fetchEnglishDefinition(true));
@@ -116,27 +122,36 @@ function isIOSWebKit(){
 // each one-shot recognition session. Sessions are explicitly released when the
 // user taps the active mic or closes the editor, so stale sessions cannot lock
 // every subsequent card.
+let iosVoiceLastEndAt=0;
+let iosVoiceStartTimer=null;
 function releaseIOSVoiceSession(session,message="Запись остановлена."){
   if(!session)return Promise.resolve();
   if(activeVoiceSession===session)activeVoiceSession=null;
   session.stopRequested=true;
-  clearTimeout(session.watchdog);
-  clearTimeout(session.finishTimer);
+  clearTimeout(session.watchdog);clearTimeout(session.finishTimer);clearTimeout(session.startTimer);
   setVoiceButton(session.button,false);
   if(session.hint)session.hint.textContent=message;
-  try{window.speechSynthesis?.cancel?.()}catch(_e){}
   return new Promise(resolve=>{
     let settled=false;
-    const settle=()=>{if(settled)return;settled=true;clearTimeout(session.releaseTimer);resolve()};
+    const settle=()=>{
+      if(settled)return;settled=true;
+      clearTimeout(session.releaseTimer);
+      iosVoiceLastEndAt=Date.now();
+      session.resolveRelease=null;
+      resolve();
+    };
     session.resolveRelease=settle;
     if(!session.recognition){settle();return;}
-    // stop() asks WebKit to finish cleanly; abort() is only a last-resort
-    // recovery if its onend event never arrives.
-    try{session.recognition.stop()}catch(_e){try{session.recognition.abort()}catch(__e){};setTimeout(settle,250);return;}
+    try{session.recognition.stop();}catch(_e){
+      try{session.recognition.abort();}catch(__e){}
+      session.releaseTimer=setTimeout(settle,250);return;
+    }
+    // WebKit sometimes omits onend after stop(); bound the hand-off, but do not
+    // start another recognizer until the previous one has had time to release.
     session.releaseTimer=setTimeout(()=>{
       try{session.recognition?.abort?.()}catch(_e){}
       settle();
-    },1400);
+    },1100);
   });
 }
 function startIOSDictation(targetId,lang,button,hint,SpeechRecognition,requestId=null){
@@ -152,13 +167,22 @@ function startIOSDictation(targetId,lang,button,hint,SpeechRecognition,requestId
     }
     const nextRequest=requestId;
     releaseIOSVoiceSession(previous,"Переключаюсь на другое поле…").then(()=>{
-      setTimeout(()=>{
+      const wait=Math.max(300,380-(Date.now()-iosVoiceLastEndAt));
+      clearTimeout(iosVoiceStartTimer);
+      iosVoiceStartTimer=setTimeout(()=>{
         if(nextRequest===voiceRequestId)startIOSDictation(targetId,lang,button,hint,SpeechRecognition,nextRequest);
-      },650);
+      },wait);
     });
     return;
   }
-  const session={target,button,hint,lang,stopRequested:false,recognition:null,baseValue:target.value||"",interimText:"",finalText:"",gotResult:false,warmup:null,watchdog:null,finishTimer:null,releaseTimer:null,resolveRelease:null};
+  const wait=Math.max(0,320-(Date.now()-iosVoiceLastEndAt));
+  if(wait>0){
+    const nextRequest=requestId;
+    clearTimeout(iosVoiceStartTimer);
+    iosVoiceStartTimer=setTimeout(()=>{if(nextRequest===voiceRequestId)startIOSDictation(targetId,lang,button,hint,SpeechRecognition,nextRequest)},wait);
+    return;
+  }
+  const session={target,button,hint,lang,stopRequested:false,recognition:null,baseValue:target.value||"",interimText:"",finalText:"",gotResult:false,watchdog:null,finishTimer:null,releaseTimer:null,resolveRelease:null,startTimer:null,startAttempts:0};
   activeVoiceSession=session;
   const status=message=>{if(activeVoiceSession===session&&hint)hint.textContent=message};
   const setValue=()=>{
@@ -168,8 +192,7 @@ function startIOSDictation(targetId,lang,button,hint,SpeechRecognition,requestId
   };
   const finish=message=>{
     if(activeVoiceSession!==session)return;
-    activeVoiceSession=null;
-    session.stopRequested=true;
+    activeVoiceSession=null;session.stopRequested=true;
     clearTimeout(session.watchdog);clearTimeout(session.finishTimer);
     setVoiceButton(button,false);
     if(hint)hint.textContent=message;
@@ -179,83 +202,84 @@ function startIOSDictation(targetId,lang,button,hint,SpeechRecognition,requestId
     session.watchdog=setTimeout(()=>{
       if(activeVoiceSession!==session)return;
       const rec=session.recognition;
-      finish("Время голосового ввода истекло. Нажми микрофон, чтобы попробовать ещё раз.");
+      finish("Время ожидания истекло. Нажми микрофон и попробуй ещё раз.");
       try{rec?.stop?.()}catch(_e){}
-      setTimeout(()=>{try{rec?.abort?.()}catch(_e){}},1200);
-    },45000);
+      setTimeout(()=>{try{rec?.abort?.()}catch(_e){};iosVoiceLastEndAt=Date.now()},900);
+    },14000);
+  };
+  const startInstance=()=>{
+    if(activeVoiceSession!==session||session.stopRequested)return;
+    let rec;
+    try{
+      rec=new SpeechRecognition();session.recognition=rec;
+      rec.lang=lang;rec.continuous=false;rec.interimResults=true;rec.maxAlternatives=1;
+      rec.onstart=()=>{
+        if(activeVoiceSession!==session||session.stopRequested){try{rec.abort()}catch(_e){};return;}
+        armWatchdog();setVoiceButton(button,true);
+        status(lang==="ru-RU"?"СЛУШАЮ — говори по-русски…":"LISTENING — speak now…");
+      };
+      rec.onresult=event=>{
+        if(activeVoiceSession!==session||session.stopRequested)return;
+        let interim="";
+        for(let i=event.resultIndex;i<event.results.length;i++){
+          const result=event.results[i],transcript=result?.[0]?.transcript||"";
+          if(result.isFinal)session.finalText=[session.finalText,transcript].filter(Boolean).join(" ");
+          else interim=[interim,transcript].filter(Boolean).join(" ");
+        }
+        session.interimText=interim;session.gotResult=!!(session.finalText||interim);
+        armWatchdog();setValue();
+        if(session.finalText){
+          status(lang==="ru-RU"?"РАСПОЗНАНО — сохраняю текст…":"RECOGNIZED — saving text…");
+          clearTimeout(session.finishTimer);
+          // A short final-result grace period replaces the old 9-second wait.
+          session.finishTimer=setTimeout(()=>{
+            if(activeVoiceSession!==session)return;
+            try{rec.stop()}catch(_e){finish("Текст добавлен.");}
+          },850);
+        }else if(interim)status((lang==="ru-RU"?"РАСПОЗНАЮ: ":"RECOGNIZING: ")+interim);
+      };
+      rec.onerror=event=>{
+        if(activeVoiceSession!==session||session.stopRequested||event.error==="aborted")return;
+        const messages={
+          "not-allowed":"ОШИБКА: Safari не получил доступ к микрофону. Проверь разрешения сайта.",
+          "service-not-allowed":"ОШИБКА: сервис распознавания речи недоступен.",
+          "no-speech":"РЕЧЬ НЕ ОБНАРУЖЕНА. Нажми микрофон и говори сразу после включения.",
+          "audio-capture":"ОШИБКА: не удалось подключить микрофон.",
+          "network":"ОШИБКА СЕТИ: Safari не смог связаться с сервисом распознавания.",
+          "language-not-supported":"ОШИБКА: выбранный язык не поддерживается."
+        };
+        const message=messages[event.error]||("ОШИБКА РАСПОЗНАВАНИЯ: "+event.error);
+        iosVoiceLastEndAt=Date.now();finish(message);
+        try{rec.stop()}catch(_e){}
+      };
+      rec.onend=()=>{
+        iosVoiceLastEndAt=Date.now();
+        clearTimeout(session.watchdog);clearTimeout(session.finishTimer);
+        if(session.stopRequested){session.resolveRelease?.();return;}
+        if(activeVoiceSession!==session)return;
+        if(session.interimText.trim()){
+          session.finalText=[session.finalText,session.interimText].filter(Boolean).join(" ");
+          session.interimText="";setValue();
+        }
+        finish(session.gotResult
+          ?(lang==="ru-RU"?"ГОТОВО — текст добавлен. Можно переходить к следующему полю.":"DONE — text added. You can move to the next field.")
+          :(lang==="ru-RU"?"ТЕКСТ НЕ РАСПОЗНАН. Нажми микрофон и попробуй ещё раз.":"NO TEXT RECOGNIZED. Tap the mic and try again."));
+      };
+      rec.start();
+      armWatchdog();
+    }catch(error){
+      // One bounded retry helps with transient WebKit 'service busy' starts.
+      if(session.startAttempts<1&&activeVoiceSession===session){
+        session.startAttempts++;
+        session.startTimer=setTimeout(startInstance,450);
+      }else finish("НЕ УДАЛОСЬ ЗАПУСТИТЬ МИКРОФОН. Подожди секунду и попробуй снова.");
+    }
   };
   setVoiceButton(button,true);
-  status(lang==="ru-RU"?"ГОТОВЛЮ МИКРОФОН…":"PREPARING MICROPHONE…");
-  armWatchdog(); // Also covers a warm-up or onstart callback that never arrives.
-  try{
-    // Start recognition directly. The previous zero-width speechSynthesis warm-up
-    // could still trigger an audible iOS system voice despite volume=0.
-    setTimeout(()=>{
-      if(activeVoiceSession!==session||session.stopRequested)return;
-      if(activeVoiceSession!==session||session.stopRequested)return;
-      let rec;
-      try{
-        rec=new SpeechRecognition();session.recognition=rec;
-        rec.lang=lang;rec.continuous=false;rec.interimResults=true;rec.maxAlternatives=1;
-        rec.onstart=()=>{
-          if(activeVoiceSession!==session||session.stopRequested){try{rec.stop()}catch(_e){};return;}
-          armWatchdog();
-          status(lang==="ru-RU"?"СЛУШАЮ — говори по-русски, затем сделай паузу…":"LISTENING — speak, then pause…");
-        };
-        rec.onresult=event=>{
-          if(activeVoiceSession!==session||session.stopRequested)return;
-          let interim="";
-          for(let i=event.resultIndex;i<event.results.length;i++){
-            const result=event.results[i];
-            const transcript=result?.[0]?.transcript||"";
-            if(result.isFinal)session.finalText=[session.finalText,transcript].filter(Boolean).join(" ");
-            else interim=[interim,transcript].filter(Boolean).join(" ");
-          }
-          session.interimText=interim;
-          session.gotResult=!!(session.finalText||interim);
-          armWatchdog();
-          setValue();
-          if(session.finalText){
-            status(lang==="ru-RU"?"РАСПОЗНАНО — завершаю запись…":"RECOGNIZED — finishing…");
-            clearTimeout(session.finishTimer);
-            session.finishTimer=setTimeout(()=>{
-              if(activeVoiceSession!==session)return;
-              try{rec.stop()}catch(_e){finish("Текст добавлен.");}
-            },9000);
-          }else if(interim)status((lang==="ru-RU"?"РАСПОЗНАЮ: ":"RECOGNIZING: ")+interim);
-        };
-        rec.onerror=event=>{
-          if(activeVoiceSession!==session||session.stopRequested||event.error==="aborted")return;
-          const messages={
-            "not-allowed":"ОШИБКА: Safari не получил доступ к микрофону. Проверь разрешения сайта.",
-            "service-not-allowed":"ОШИБКА: сервис распознавания речи недоступен.",
-            "no-speech":"РЕЧЬ НЕ ОБНАРУЖЕНА. Нажми микрофон и говори сразу после его включения.",
-            "audio-capture":"ОШИБКА: не удалось подключить микрофон.",
-            "network":"ОШИБКА СЕТИ: Safari не смог связаться с сервисом распознавания.",
-            "language-not-supported":"ОШИБКА: выбранный язык не поддерживается."
-          };
-          finish(messages[event.error]||("ОШИБКА РАСПОЗНАВАНИЯ: "+event.error));
-        };
-        rec.onend=()=>{
-          clearTimeout(session.watchdog);clearTimeout(session.finishTimer);
-          if(session.stopRequested){session.resolveRelease?.();return;}
-          if(activeVoiceSession!==session)return;
-          if(session.interimText.trim()){
-            session.finalText=[session.finalText,session.interimText].filter(Boolean).join(" ");
-            session.interimText="";setValue();
-          }
-          finish(session.gotResult
-            ?(lang==="ru-RU"?"ГОТОВО — текст добавлен. Можно переходить к следующему полю.":"DONE — text added. You can move to the next field.")
-            :(lang==="ru-RU"?"ТЕКСТ НЕ РАСПОЗНАН. Нажми микрофон и попробуй ещё раз.":"NO TEXT RECOGNIZED. Tap the mic and try again."));
-        };
-        rec.start();
-      }catch(error){
-        finish("ОШИБКА: не удалось запустить распознавание. Попробуй микрофон клавиатуры.");
-      }
-    },120);
-  }catch(error){
-    finish("ОШИБКА: не удалось подготовить микрофон. Используй микрофон клавиатуры.");
-  }
+  status(lang==="ru-RU"?"ПОДКЛЮЧАЮ МИКРОФОН…":"CONNECTING TO MICROPHONE…");
+  // Start immediately in the original tap handler; delaying this call can make
+  // iOS Safari lose the user's activation and silently reject the microphone.
+  startInstance();
 }
 function startDictation(targetId,lang,button,hint=null){
   const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -385,7 +409,22 @@ new MutationObserver(()=>{if(modalBackdrop.classList.contains("hidden"))stopVoic
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!modal.classList.contains("hidden"))closeModal()});
 // Do not call scrollIntoView on focus: iOS visualViewport + smooth scrolling made
 // the editor jump vertically. The modal itself is the only scroll container.
-modal.addEventListener("focusin",e=>{if(e.target.matches("input,textarea,select"))syncVisibleViewport()});
+modal.addEventListener("focusin",e=>{
+  if(!e.target.matches("input,textarea,select"))return;
+  syncVisibleViewport();
+  const field=e.target;
+  // Let iOS finish resizing the visual viewport, then move only the modal's
+  // scroll position enough to expose the focused field above the keyboard.
+  [120,320].forEach(delay=>setTimeout(()=>{
+    if(modal.classList.contains("hidden")||document.activeElement!==field)return;
+    const box=modal.querySelector(".modal");if(!box)return;
+    const rect=field.getBoundingClientRect();
+    const visibleBottom=(window.visualViewport?.offsetTop||0)+(window.visualViewport?.height||window.innerHeight)-14;
+    const visibleTop=(window.visualViewport?.offsetTop||0)+8;
+    if(rect.bottom>visibleBottom)box.scrollTop+=rect.bottom-visibleBottom+12;
+    else if(rect.top<visibleTop)box.scrollTop-=visibleTop-rect.top+8;
+  },delay));
+});
 
 renderAll();if("serviceWorker"in navigator&&location.protocol.startsWith("http"))window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
 
