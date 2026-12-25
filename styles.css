@@ -89,3 +89,6 @@ html{height:100%;-webkit-text-size-adjust:100%;}body{min-height:100%;min-height:
 .modal-backdrop{align-items:center!important;justify-content:center!important;overflow:hidden!important;}
 .modal{align-self:center!important;margin:auto!important;overflow-x:hidden!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch!important;touch-action:pan-y!important;overscroll-behavior-y:contain!important;}
 @media(max-width:600px){.modal-backdrop{align-items:center!important;padding-left:10px!important;padding-right:10px!important;}.modal{width:100%!important;}}
+
+/* 3.0.17: phrase editor must layer above the sticky app header. */
+.modal-backdrop{z-index:40!important;}
