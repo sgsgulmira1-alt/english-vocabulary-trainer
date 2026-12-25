@@ -37,6 +37,15 @@ function dictionarySlug(value){return String(value||"").trim().toLowerCase().rep
 function updateDictionaryLinks(){const phrase=document.getElementById("phraseField").value.trim(),slug=dictionarySlug(phrase),q=encodeURIComponent(phrase+" English meaning definition");document.getElementById("cambridgeLink").href="https://dictionary.cambridge.org/dictionary/english/"+(slug?encodeURIComponent(slug):"");document.getElementById("oxfordLink").href="https://www.oxfordlearnersdictionaries.com/definition/english/"+(slug?encodeURIComponent(slug):"");document.getElementById("googleLink").href="https://www.google.com/search?q="+q}
 async function fetchEnglishDefinition(force=false){const phrase=document.getElementById("phraseField").value.trim(),field=document.getElementById("definitionField"),status=document.getElementById("definitionStatus"),btn=document.getElementById("getDefinitionBtn");if(!phrase){status.textContent="Enter an English word first.";return}if(field.value.trim()&&!force){status.textContent="Definition already entered. Use Get Definition to replace it.";return}if(phrase.split(/\\s+/).length>1){status.textContent="This free dictionary mainly supports single words. Try Google for this expression.";return}btn.disabled=true;status.textContent="Looking up definition…";try{const response=await fetch("https://api.dictionaryapi.dev/api/v2/entries/en/"+encodeURIComponent(phrase),{headers:{Accept:"application/json"}});if(!response.ok)throw new Error(response.status===404?"No definition found for this word.":"Dictionary service unavailable.");const data=await response.json(),defs=[];(data||[]).forEach(entry=>(entry.meanings||[]).forEach(meaning=>(meaning.definitions||[]).forEach(d=>{if(d.definition&&!defs.includes(d.definition))defs.push(d.definition)})));if(!defs.length)throw new Error("No definition found.");field.value=defs[0];field.dispatchEvent(new Event("input",{bubbles:true}));status.textContent="Definition added · Free Dictionary API";}catch(err){status.textContent=(err.message||"Lookup failed.")+" You can search Google instead.";}finally{btn.disabled=false}}
 
+function syncVisibleViewport(){
+  const height=window.visualViewport?.height||window.innerHeight;
+  document.documentElement.style.setProperty("--visible-height",`${Math.round(height)}px`);
+}
+if(window.visualViewport){
+  window.visualViewport.addEventListener("resize",syncVisibleViewport);
+  window.visualViewport.addEventListener("scroll",syncVisibleViewport);
+}
+window.addEventListener("resize",syncVisibleViewport);
 let modal=document.getElementById("phraseModal");function openModal(p=null){editingId=p?.id||null;document.getElementById("modalTitle").textContent=p?"Edit phrase":"Add a phrase";["phrase","meaning","definition","example","category"].forEach(k=>{let id={phrase:"phraseField",meaning:"meaningField",definition:"definitionField",example:"exampleField",category:"categoryField"}[k];document.getElementById(id).value=p?.[k]|| (k==="category"?"Phrasal verb":"")});updateDictionaryLinks();modal.classList.remove("hidden");requestAnimationFrame(()=>{modal.scrollTop=0;modal.querySelector(".modal").scrollTop=0;syncVisibleViewport()})}
 document.getElementById("phraseField").addEventListener("input",updateDictionaryLinks);
 document.getElementById("getDefinitionBtn").addEventListener("click",()=>fetchEnglishDefinition(true));
@@ -178,21 +187,11 @@ function startIOSDictation(targetId,lang,button,hint,SpeechRecognition,requestId
   setVoiceButton(button,true);
   status(lang==="ru-RU"?"ГОТОВЛЮ МИКРОФОН…":"PREPARING MICROPHONE…");
   armWatchdog(); // Also covers a warm-up or onstart callback that never arrives.
-  if(!( "speechSynthesis" in window)){
-    finish("На этом iPhone недоступен системный голосовой сервис. Используй микрофон клавиатуры.");
-    return;
-  }
   try{
-    window.speechSynthesis.cancel();
-    const warmup=new SpeechSynthesisUtterance("\u200B"); // Zero-width character: primes iOS speech service without spoken words.
-    warmup.lang=lang;
-    warmup.rate=1;
-    warmup.volume=0; // Keep the iOS audio-service warm-up silent; text contains no audible words.
-    session.warmup=warmup;
-    warmup.onerror=()=>{
-      if(activeVoiceSession===session)finish("Не удалось подготовить голосовой сервис. Попробуй микрофон клавиатуры.");
-    };
-    warmup.onend=()=>{
+    // Start recognition directly. The previous zero-width speechSynthesis warm-up
+    // could still trigger an audible iOS system voice despite volume=0.
+    setTimeout(()=>{
+      if(activeVoiceSession!==session||session.stopRequested)return;
       if(activeVoiceSession!==session||session.stopRequested)return;
       let rec;
       try{
@@ -253,8 +252,7 @@ function startIOSDictation(targetId,lang,button,hint,SpeechRecognition,requestId
       }catch(error){
         finish("ОШИБКА: не удалось запустить распознавание. Попробуй микрофон клавиатуры.");
       }
-    };
-    window.speechSynthesis.speak(warmup);
+    },120);
   }catch(error){
     finish("ОШИБКА: не удалось подготовить микрофон. Используй микрофон клавиатуры.");
   }

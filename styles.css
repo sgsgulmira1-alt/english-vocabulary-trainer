@@ -78,3 +78,14 @@ html{height:100%;-webkit-text-size-adjust:100%;}body{min-height:100%;min-height:
 .flashcard .rating-actions .rating-btn{min-height:67px;touch-action:manipulation}
 .flashcard .rating-actions .rating-btn:active{transform:scale(.97)}
 @media(max-width:360px){.rating-actions.four{gap:5px}.rating-actions.four .rating-btn{padding:9px 1px}.rating-actions.four .rating-btn small{font-size:7px}}
+
+
+/* English Coach 3.0.16 — clearer phrase editor and reliable modal scrolling. */
+.modal-head{position:relative!important;top:auto!important;z-index:auto!important;background:transparent!important;}
+.modal-head h2{font:800 25px/1.2 Manrope,sans-serif!important;color:#f4f7ff!important;letter-spacing:-.45px;margin:7px 0 2px!important;}
+.modal form>label{font-size:13px!important;line-height:1.35;color:#dce8f8!important;font-weight:700!important;gap:8px!important;}
+.modal .voice-hint,.modal .definition-tools span{font-size:10px!important;line-height:1.45;color:#8498b5!important;font-style:italic;font-weight:400!important;}
+.modal .field-voice-hint{margin-top:5px;padding-left:2px;}
+.modal-backdrop{align-items:center!important;justify-content:center!important;overflow:hidden!important;}
+.modal{align-self:center!important;margin:auto!important;overflow-x:hidden!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch!important;touch-action:pan-y!important;overscroll-behavior-y:contain!important;}
+@media(max-width:600px){.modal-backdrop{align-items:center!important;padding-left:10px!important;padding-right:10px!important;}.modal{width:100%!important;}}
