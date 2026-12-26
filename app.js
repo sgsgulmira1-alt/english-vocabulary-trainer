@@ -38,13 +38,8 @@ function updateDictionaryLinks(){const phrase=document.getElementById("phraseFie
 async function fetchEnglishDefinition(force=false){const phrase=document.getElementById("phraseField").value.trim(),field=document.getElementById("definitionField"),status=document.getElementById("definitionStatus"),btn=document.getElementById("getDefinitionBtn");if(!phrase){status.textContent="Enter an English word first.";return}if(field.value.trim()&&!force){status.textContent="Definition already entered. Use Get Definition to replace it.";return}if(phrase.split(/\\s+/).length>1){status.textContent="This free dictionary mainly supports single words. Try Google for this expression.";return}btn.disabled=true;status.textContent="Looking up definition…";try{const response=await fetch("https://api.dictionaryapi.dev/api/v2/entries/en/"+encodeURIComponent(phrase),{headers:{Accept:"application/json"}});if(!response.ok)throw new Error(response.status===404?"No definition found for this word.":"Dictionary service unavailable.");const data=await response.json(),defs=[];(data||[]).forEach(entry=>(entry.meanings||[]).forEach(meaning=>(meaning.definitions||[]).forEach(d=>{if(d.definition&&!defs.includes(d.definition))defs.push(d.definition)})));if(!defs.length)throw new Error("No definition found.");field.value=defs[0];field.dispatchEvent(new Event("input",{bubbles:true}));status.textContent="Definition added · Free Dictionary API";}catch(err){status.textContent=(err.message||"Lookup failed.")+" You can search Google instead.";}finally{btn.disabled=false}}
 
 function syncVisibleViewport(){
-  const vv=window.visualViewport;
-  const height=vv?.height||window.innerHeight;
-  const top=vv?.offsetTop||0;
+  const height=window.visualViewport?.height||window.innerHeight;
   document.documentElement.style.setProperty("--visible-height",`${Math.round(height)}px`);
-  document.documentElement.style.setProperty("--viewport-top",`${Math.round(top)}px`);
-  const keyboardOpen=!!vv && (window.innerHeight-height)>120;
-  document.getElementById("phraseModal")?.classList.toggle("keyboard-open",keyboardOpen);
 }
 if(window.visualViewport){
   window.visualViewport.addEventListener("resize",syncVisibleViewport);
@@ -79,9 +74,6 @@ document.getElementById("openDictionary").onclick=()=>window.open("https://dicti
 // concurrently. Each field gets a live status message.
 let activeVoiceSession=null;
 let voiceRequestId=0;
-// iOS WebKit may fire onend before its underlying speech service is ready
-// for another recognition instance. Enforce a short global cooldown.
-let iosVoiceReadyAt=0;
 function setVoiceButton(button,on){
   button.dataset.listening=on?"true":"false";
   button.classList.toggle("listening",on);
@@ -245,9 +237,6 @@ function startIOSDictation(targetId,lang,button,hint,SpeechRecognition,requestId
           finish(messages[event.error]||("ОШИБКА РАСПОЗНАВАНИЯ: "+event.error));
         };
         rec.onend=()=>{
-          // Do not start the next field immediately: on iPhone the WebKit speech
-          // service can remain busy briefly after onend has fired.
-          iosVoiceReadyAt=Math.max(iosVoiceReadyAt,Date.now()+2200);
           clearTimeout(session.watchdog);clearTimeout(session.finishTimer);
           if(session.stopRequested){session.resolveRelease?.();return;}
           if(activeVoiceSession!==session)return;
@@ -263,7 +252,7 @@ function startIOSDictation(targetId,lang,button,hint,SpeechRecognition,requestId
       }catch(error){
         finish("ОШИБКА: не удалось запустить распознавание. Попробуй микрофон клавиатуры.");
       }
-    },Math.max(120,iosVoiceReadyAt-Date.now()));
+    },120);
   }catch(error){
     finish("ОШИБКА: не удалось подготовить микрофон. Используй микрофон клавиатуры.");
   }
@@ -396,22 +385,7 @@ new MutationObserver(()=>{if(modalBackdrop.classList.contains("hidden"))stopVoic
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!modal.classList.contains("hidden"))closeModal()});
 // Do not call scrollIntoView on focus: iOS visualViewport + smooth scrolling made
 // the editor jump vertically. The modal itself is the only scroll container.
-modal.addEventListener("focusin",e=>{
-  if(!e.target.matches("input,textarea,select"))return;
-  syncVisibleViewport();
-  const field=e.target;
-  // Let iOS finish resizing the visual viewport, then move only the modal's
-  // scroll position enough to expose the focused field above the keyboard.
-  [120,320].forEach(delay=>setTimeout(()=>{
-    if(modal.classList.contains("hidden")||document.activeElement!==field)return;
-    const box=modal.querySelector(".modal");if(!box)return;
-    const rect=field.getBoundingClientRect();
-    const visibleBottom=(window.visualViewport?.offsetTop||0)+(window.visualViewport?.height||window.innerHeight)-14;
-    const visibleTop=(window.visualViewport?.offsetTop||0)+8;
-    if(rect.bottom>visibleBottom)box.scrollTop+=rect.bottom-visibleBottom+12;
-    else if(rect.top<visibleTop)box.scrollTop-=visibleTop-rect.top+8;
-  },delay));
-});
+modal.addEventListener("focusin",e=>{if(e.target.matches("input,textarea,select"))syncVisibleViewport()});
 
 renderAll();if("serviceWorker"in navigator&&location.protocol.startsWith("http"))window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
 
