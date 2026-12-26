@@ -187,11 +187,21 @@ function startIOSDictation(targetId,lang,button,hint,SpeechRecognition,requestId
   setVoiceButton(button,true);
   status(lang==="ru-RU"?"ГОТОВЛЮ МИКРОФОН…":"PREPARING MICROPHONE…");
   armWatchdog(); // Also covers a warm-up or onstart callback that never arrives.
+  if(!( "speechSynthesis" in window)){
+    finish("На этом iPhone недоступен системный голосовой сервис. Используй микрофон клавиатуры.");
+    return;
+  }
   try{
-    // Start recognition directly. The previous zero-width speechSynthesis warm-up
-    // could still trigger an audible iOS system voice despite volume=0.
-    setTimeout(()=>{
-      if(activeVoiceSession!==session||session.stopRequested)return;
+    window.speechSynthesis.cancel();
+    const warmup=new SpeechSynthesisUtterance("\u200B");
+    warmup.lang=lang;
+    warmup.rate=1;
+    warmup.volume=0; // Keep the iOS audio-service warm-up completely silent.
+    session.warmup=warmup;
+    warmup.onerror=()=>{
+      if(activeVoiceSession===session)finish("Не удалось подготовить голосовой сервис. Попробуй микрофон клавиатуры.");
+    };
+    warmup.onend=()=>{
       if(activeVoiceSession!==session||session.stopRequested)return;
       let rec;
       try{
@@ -252,7 +262,8 @@ function startIOSDictation(targetId,lang,button,hint,SpeechRecognition,requestId
       }catch(error){
         finish("ОШИБКА: не удалось запустить распознавание. Попробуй микрофон клавиатуры.");
       }
-    },120);
+    };
+    window.speechSynthesis.speak(warmup);
   }catch(error){
     finish("ОШИБКА: не удалось подготовить микрофон. Используй микрофон клавиатуры.");
   }
