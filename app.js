@@ -79,6 +79,9 @@ document.getElementById("openDictionary").onclick=()=>window.open("https://dicti
 // concurrently. Each field gets a live status message.
 let activeVoiceSession=null;
 let voiceRequestId=0;
+// iOS WebKit may fire onend before its underlying speech service is ready
+// for another recognition instance. Enforce a short global cooldown.
+let iosVoiceReadyAt=0;
 function setVoiceButton(button,on){
   button.dataset.listening=on?"true":"false";
   button.classList.toggle("listening",on);
@@ -242,6 +245,9 @@ function startIOSDictation(targetId,lang,button,hint,SpeechRecognition,requestId
           finish(messages[event.error]||("ОШИБКА РАСПОЗНАВАНИЯ: "+event.error));
         };
         rec.onend=()=>{
+          // Do not start the next field immediately: on iPhone the WebKit speech
+          // service can remain busy briefly after onend has fired.
+          iosVoiceReadyAt=Math.max(iosVoiceReadyAt,Date.now()+2200);
           clearTimeout(session.watchdog);clearTimeout(session.finishTimer);
           if(session.stopRequested){session.resolveRelease?.();return;}
           if(activeVoiceSession!==session)return;
@@ -257,7 +263,7 @@ function startIOSDictation(targetId,lang,button,hint,SpeechRecognition,requestId
       }catch(error){
         finish("ОШИБКА: не удалось запустить распознавание. Попробуй микрофон клавиатуры.");
       }
-    },120);
+    },Math.max(120,iosVoiceReadyAt-Date.now()));
   }catch(error){
     finish("ОШИБКА: не удалось подготовить микрофон. Используй микрофон клавиатуры.");
   }
